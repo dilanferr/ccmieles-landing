@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // limpia en vez de fallar al pedir un archivo JS/CSS viejo (ChunkLoadError).
   // En Vercel, VERCEL_GIT_COMMIT_SHA cambia en cada despliegue; en local queda
   // sin definir y no afecta al desarrollo.
-  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA,
+  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 32),
 
   images: {
     // Formatos modernos: sirve AVIF (más liviano) con fallback a WebP.
