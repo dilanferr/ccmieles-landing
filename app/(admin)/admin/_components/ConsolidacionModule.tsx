@@ -601,14 +601,14 @@ export default function ConsolidacionModule({ rol }: { rol: Rol }) {
 
       {/* Drawer de detalle pastoral */}
       {sel && (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-50">
           <button
             type="button"
             aria-label="Cerrar"
             onClick={() => setSelId(null)}
-            className="flex-1 bg-slate-900/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
           />
-          <div className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl dark:bg-slate-900">
+          <div className="absolute right-0 top-0 h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl dark:bg-slate-900">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
                 <span
