@@ -609,7 +609,7 @@ export const ENTREVISTAS: Entrevista[] = [
     cargo: "Presidente",
     descripcion:
       "Conversamos sobre los inicios del Centro Cristiano Mieles, la visión que Dios puso en su corazón y los desafíos de levantar una iglesia desde cero.",
-    youtubeId: "ysz5S6PUM-U",
+    youtubeId: "tE4inFpH6PY",
   },
   {
     id: "ent-2",
@@ -618,16 +618,7 @@ export const ENTREVISTAS: Entrevista[] = [
     cargo: "Secretaria",
     descripcion:
       "Una charla cercana sobre el ministerio femenino, la familia de la fe y el corazón pastoral que sostiene a la congregación.",
-    youtubeId: "ysz5S6PUM-U",
-  },
-  {
-    id: "ent-3",
-    titulo: "Jóvenes que adoran con propósito",
-    entrevistado: "Gabriel Acosta M.",
-    cargo: "Ministro de Alabanza",
-    descripcion:
-      "Hablamos sobre la adoración, la formación de las nuevas generaciones y el rol de la música en la vida de la iglesia.",
-    youtubeId: "ysz5S6PUM-U",
+    youtubeId: "781F2YCpeQE",
   },
 ];
 
