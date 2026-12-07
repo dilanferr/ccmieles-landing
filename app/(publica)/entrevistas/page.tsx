@@ -46,12 +46,6 @@ export default function EntrevistasPage() {
                     <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
                       {e.titulo}
                     </h2>
-                    <p className="mt-2 text-base font-bold text-blue-700">
-                      {e.entrevistado}
-                      {e.cargo && (
-                        <span className="font-medium text-slate-500"> · {e.cargo}</span>
-                      )}
-                    </p>
                     <p className="mt-4 flex-1 text-base leading-relaxed text-slate-600 [text-wrap:pretty]">
                       {e.descripcion}
                     </p>

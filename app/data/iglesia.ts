@@ -595,8 +595,6 @@ export const TESTIMONIOS: Testimonio[] = [
 export type Entrevista = {
   id: string;
   titulo: string;
-  entrevistado: string;
-  cargo?: string;
   descripcion: string;
   youtubeId: string;
 };
@@ -604,20 +602,16 @@ export type Entrevista = {
 export const ENTREVISTAS: Entrevista[] = [
   {
     id: "ent-1",
-    titulo: "El llamado a fundar la obra",
-    entrevistado: "Obispo Juan Acosta G.",
-    cargo: "Presidente",
+    titulo: "Entrevistas de nuestra congregación — Parte 1",
     descripcion:
-      "Conversamos sobre los inicios del Centro Cristiano Mieles, la visión que Dios puso en su corazón y los desafíos de levantar una iglesia desde cero.",
+      "Conversaciones con hermanos de la iglesia que comparten su testimonio de fe, su caminar con Dios y lo que el Señor ha hecho en sus vidas.",
     youtubeId: "tE4inFpH6PY",
   },
   {
     id: "ent-2",
-    titulo: "Una vida al servicio del Señor",
-    entrevistado: "Pastora Paola Acosta M.",
-    cargo: "Secretaria",
+    titulo: "Entrevistas de nuestra congregación — Parte 2",
     descripcion:
-      "Una charla cercana sobre el ministerio femenino, la familia de la fe y el corazón pastoral que sostiene a la congregación.",
+      "Más testimonios de nuestra congregación: historias de transformación, llamado y servicio que edifican y dan gloria a Dios.",
     youtubeId: "781F2YCpeQE",
   },
 ];
