@@ -1,5 +1,28 @@
 import { createPublicClient } from "@/src/utils/supabase-public";
 
+// Rate limiting en memoria: máx 60 peticiones por IP por minuto.
+// En serverless cada instancia tiene su propio mapa; en Vercel esto es
+// suficiente para frenar bots básicos sin infraestructura adicional.
+const rl = new Map<string, { count: number; reset: number }>();
+function allowed(ip: string): boolean {
+  const now = Date.now();
+  const entry = rl.get(ip);
+  if (!entry || now > entry.reset) {
+    rl.set(ip, { count: 1, reset: now + 60_000 });
+    return true;
+  }
+  if (entry.count >= 60) return false;
+  entry.count++;
+  return true;
+}
+
+const ALLOWED_ORIGINS = new Set([
+  "https://ccmieles.cl",
+  "https://www.ccmieles.cl",
+  "http://localhost:3000",
+  "http://localhost:3001",
+]);
+
 /**
  * Endpoint de tracking de primera parte (nombre neutro para no ser bloqueado
  * por adblockers/Brave/uBlock, que sí bloquean rutas con "track"/"analytics").
@@ -19,6 +42,19 @@ const BOT_RE =
 export async function POST(req: Request) {
   try {
     const h = req.headers;
+
+    // Rechaza orígenes externos (peticiones fuera del sitio propio).
+    const origin = h.get("origin") || "";
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      return new Response(null, { status: 204 });
+    }
+
+    // Rate limiting: máx 60 req/min por IP.
+    const ip = h.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+    if (!allowed(ip)) {
+      return new Response(null, { status: 429 });
+    }
+
     const ua = h.get("user-agent") || "";
     if (!ua || BOT_RE.test(ua)) {
       // Descartamos silenciosamente el tráfico no humano.

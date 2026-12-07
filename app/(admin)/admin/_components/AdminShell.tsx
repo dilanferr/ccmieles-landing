@@ -325,6 +325,17 @@ export function AdminShell({
             ))}
           </nav>
 
+          {/* Registro de Tratamiento (Ley 21.719) */}
+          {!collapsed && (
+            <Link
+              href="/admin/registro-tratamiento"
+              className="flex items-center gap-2 border-t border-slate-800 px-4 py-2.5 text-xs text-slate-500 transition-colors hover:text-slate-200"
+            >
+              <BookIcon className="h-3.5 w-3.5 shrink-0" />
+              Registro de Tratamiento
+            </Link>
+          )}
+
           {/* Colapsar */}
           <button
             type="button"

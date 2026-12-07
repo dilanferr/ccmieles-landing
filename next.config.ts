@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Protección ante "desfase de versiones" (version skew). Al publicar una
   // versión nueva mientras alguien tiene el sitio abierto, si el cliente detecta
   // un ID de despliegue distinto al del servidor, Next hace una RECARGA COMPLETA
@@ -44,6 +45,30 @@ const nextConfig: NextConfig = {
       {
         key: "Permissions-Policy",
         value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+      },
+      // Oculta el stack tecnológico
+      { key: "X-Powered-By", value: "" },
+      {
+        // Content-Security-Policy: restringe qué recursos puede cargar el browser.
+        //   script-src: sólo scripts del mismo origen + inline (necesario para Next.js
+        //     App Router) + Vercel Analytics
+        //   img-src:    self + Cloudinary + Unsplash + miniaturas de YouTube
+        //   frame-src:  sólo embeds de YouTube
+        //   connect-src: API routes propias + Supabase
+        //   object-src / base-uri: bloqueados (previene clickjacking y redirecciones)
+        key: "Content-Security-Policy",
+        value: [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://i.ytimg.com https://img.youtube.com",
+          "font-src 'self'",
+          "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "frame-ancestors 'none'",
+        ].join("; "),
       },
     ];
     return [{ source: "/:path*", headers: securityHeaders }];
