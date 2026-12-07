@@ -510,7 +510,7 @@ export default function TurnosModule() {
                                   type="button"
                                   onClick={() => quitar(t)}
                                   aria-label="Quitar"
-                                  className="shrink-0 text-blue-400 opacity-0 transition-opacity hover:text-red-600 group-hover:opacity-100"
+                                  className="shrink-0 text-blue-300 transition-colors hover:text-red-500 dark:text-blue-700 dark:hover:text-red-400"
                                 >
                                   <CloseIcon className="h-3.5 w-3.5" />
                                 </button>
