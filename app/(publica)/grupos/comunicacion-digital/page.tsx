@@ -66,7 +66,6 @@ export default async function ComunicacionDigitalPage() {
     <>
       {/* ============ 1 · HERO — dashboard de estado (glassmorphism) ============ */}
       <PageHeader
-        eyebrow="Grupos y Ministerios"
         titulo={data.titulo}
         descripcion="Mantenemos toda la presencia digital de la iglesia: transmisiones, redes, diseño, web y producción, sirviendo con excelencia para alcanzar nuevas vidas."
         primaryCta={{ label: "Cómo llegar", href: s.mapsUrl, external: true }}
@@ -134,8 +133,7 @@ export default async function ComunicacionDigitalPage() {
             </span>
           </Reveal>
           <Reveal delay={100}>
-            <span className="eyebrow mt-6">{MISION.eyebrow}</span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               {MISION.titulo}
             </h2>
           </Reveal>

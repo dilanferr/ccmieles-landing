@@ -65,9 +65,6 @@ export default async function CuerpoMinisterialPage() {
                 <ChurchIcon className="h-7 w-7" />
               </span>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-200">
-                  {HERO.eyebrow}
-                </p>
                 <p className="text-lg font-bold">{HERO.titulo}</p>
               </div>
             </div>
@@ -120,8 +117,7 @@ export default async function CuerpoMinisterialPage() {
             </span>
           </Reveal>
           <Reveal delay={100}>
-            <span className="eyebrow mt-6">{MISION.eyebrow}</span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               {MISION.titulo}
             </h2>
           </Reveal>
@@ -172,8 +168,7 @@ export default async function CuerpoMinisterialPage() {
           <div className="grid items-center gap-10 lg:grid-cols-2">
             <Reveal>
               <div>
-                <span className="eyebrow">{CORAZON.eyebrow}</span>
-                <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
                   {CORAZON.titulo}
                 </h2>
                 <div className="mt-6 space-y-4 text-base leading-relaxed text-slate-600">

@@ -25,7 +25,6 @@ export default async function MinistryPage({ data }: { data: Grupo }) {
   return (
     <>
       <PageHeader
-        eyebrow="Grupos y Ministerios"
         titulo={data.titulo}
         descripcion={data.descripcion}
         primaryCta={{

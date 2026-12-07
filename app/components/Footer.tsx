@@ -177,6 +177,12 @@ export default async function Footer() {
               Desarrollador: {IGLESIA.desarrollador}
             </p>
             <Link
+              href="/politica-de-privacidad"
+              className="text-xs text-slate-500 transition-colors hover:text-sky-400"
+            >
+              Privacidad
+            </Link>
+            <Link
               href="/login"
               className="text-xs text-slate-500 transition-colors hover:text-sky-400"
             >

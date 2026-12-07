@@ -420,7 +420,6 @@ export default async function NosotrosPage() {
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-100">
             <CheckIcon className="h-7 w-7" />
           </span>
-          <p className="eyebrow mt-5 justify-center">Persona Jurídica</p>
           <p className="mt-4 text-lg font-medium leading-relaxed text-slate-700 sm:text-xl">
             {IGLESIA.personaJuridica}, sin fines de lucro.
           </p>

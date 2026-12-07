@@ -94,11 +94,6 @@ export default function PageHeader({
         }`}
       >
         <div>
-          {eyebrow && (
-            <span className="text-xs font-bold uppercase tracking-[0.25em] text-sky-200">
-              {eyebrow}
-            </span>
-          )}
           <h1 className="mt-3 max-w-4xl text-4xl font-bold tracking-tight sm:text-5xl">
             {titulo}
           </h1>

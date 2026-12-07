@@ -18,13 +18,7 @@ export default function SectionHeader({
 }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      {eyebrow && (
-        <span className="eyebrow">
-          {IconCmp && <IconCmp className="h-4 w-4" />}
-          {eyebrow}
-        </span>
-      )}
-      <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
         {titulo}
       </h2>
       {subtitulo && (

@@ -57,7 +57,7 @@ export default function IconCardGrid({
     <section className={`${bg} py-20 sm:py-24`}>
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          {eyebrow && (
+          {false && eyebrow && (
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
               {eyebrow}
             </span>
