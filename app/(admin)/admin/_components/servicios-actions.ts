@@ -2,19 +2,19 @@
 
 import { createServerSupabase } from "@/src/utils/supabase-server";
 
-/**
- * Server Actions de la matriz de Servicios Semanales.
- * Tabla interna (no pública): toda ESCRITURA pasa por aquí y respeta RLS
- * con la sesión del administrador. No revalida rutas públicas porque estos
- * datos no se muestran en el sitio.
- */
-
 export type ServicioInput = {
   dia: string;
   fecha: string | null;
   hora: string | null;
   actividad: string;
   encargado: string | null;
+  coordinador: string;
+  lec_biblica: string;
+  predicador: string;
+  ofrenda: string;
+  portero: string;
+  dir_alabanza: string;
+  encargado_semana: string;
 };
 
 export type ServicioRow = {
@@ -24,6 +24,13 @@ export type ServicioRow = {
   hora: string | null;
   actividad: string;
   encargado: string | null;
+  coordinador: string;
+  lec_biblica: string;
+  predicador: string;
+  ofrenda: string;
+  portero: string;
+  dir_alabanza: string;
+  encargado_semana: string;
 };
 
 export type Resultado<T = undefined> = {
@@ -31,6 +38,9 @@ export type Resultado<T = undefined> = {
   error?: string;
   data?: T;
 };
+
+const COLS =
+  "id, dia, fecha, hora, actividad, encargado, coordinador, lec_biblica, predicador, ofrenda, portero, dir_alabanza, encargado_semana";
 
 async function getAdminClient() {
   const supabase = await createServerSupabase();
@@ -40,20 +50,17 @@ async function getAdminClient() {
   return user ? supabase : null;
 }
 
-/** Crea un servicio (INSERT) y devuelve la fila creada. */
 export async function crearServicio(
   input: ServicioInput,
 ): Promise<Resultado<ServicioRow>> {
   const supabase = await getAdminClient();
-  if (!supabase) {
+  if (!supabase)
     return { ok: false, error: "Sesión expirada. Vuelve a iniciar sesión." };
-  }
 
   const dia = input.dia.trim();
   const actividad = input.actividad.trim();
-  if (!dia || !actividad) {
+  if (!dia || !actividad)
     return { ok: false, error: "El día y la actividad son obligatorios." };
-  }
 
   const { data, error } = await supabase
     .from("servicios_semanales")
@@ -63,30 +70,33 @@ export async function crearServicio(
       hora: input.hora?.trim() || null,
       actividad,
       encargado: input.encargado?.trim() || null,
+      coordinador: input.coordinador ?? "",
+      lec_biblica: input.lec_biblica ?? "",
+      predicador: input.predicador ?? "",
+      ofrenda: input.ofrenda ?? "",
+      portero: input.portero ?? "",
+      dir_alabanza: input.dir_alabanza ?? "",
+      encargado_semana: input.encargado_semana ?? "",
     })
-    .select("id, dia, fecha, hora, actividad, encargado")
+    .select(COLS)
     .single();
 
   if (error) return { ok: false, error: error.message };
-
   return { ok: true, data: data as ServicioRow };
 }
 
-/** Actualiza un servicio (UPDATE) y devuelve la fila actualizada. */
 export async function actualizarServicio(
   id: string | number,
   input: ServicioInput,
 ): Promise<Resultado<ServicioRow>> {
   const supabase = await getAdminClient();
-  if (!supabase) {
+  if (!supabase)
     return { ok: false, error: "Sesión expirada. Vuelve a iniciar sesión." };
-  }
 
   const dia = input.dia.trim();
   const actividad = input.actividad.trim();
-  if (!dia || !actividad) {
+  if (!dia || !actividad)
     return { ok: false, error: "El día y la actividad son obligatorios." };
-  }
 
   const { data, error } = await supabase
     .from("servicios_semanales")
@@ -96,30 +106,33 @@ export async function actualizarServicio(
       hora: input.hora?.trim() || null,
       actividad,
       encargado: input.encargado?.trim() || null,
+      coordinador: input.coordinador ?? "",
+      lec_biblica: input.lec_biblica ?? "",
+      predicador: input.predicador ?? "",
+      ofrenda: input.ofrenda ?? "",
+      portero: input.portero ?? "",
+      dir_alabanza: input.dir_alabanza ?? "",
+      encargado_semana: input.encargado_semana ?? "",
     })
     .eq("id", id)
-    .select("id, dia, fecha, hora, actividad, encargado")
+    .select(COLS)
     .single();
 
   if (error) return { ok: false, error: error.message };
-
   return { ok: true, data: data as ServicioRow };
 }
 
-/** Elimina un servicio (DELETE). */
 export async function eliminarServicio(
   id: string | number,
 ): Promise<Resultado> {
   const supabase = await getAdminClient();
-  if (!supabase) {
+  if (!supabase)
     return { ok: false, error: "Sesión expirada. Vuelve a iniciar sesión." };
-  }
 
   const { error } = await supabase
     .from("servicios_semanales")
     .delete()
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
-
   return { ok: true };
 }
