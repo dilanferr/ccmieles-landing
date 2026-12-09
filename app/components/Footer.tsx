@@ -15,6 +15,7 @@ import TrackLink from "./TrackLink";
 const institucional = [
   { label: "Inicio", href: "/" },
   { label: "Nosotros", href: "/nosotros" },
+  { label: "Noticias", href: "/noticias" },
   { label: "Eventos", href: "/eventos" },
   { label: "Cultos y Horarios", href: "/#cultos" },
 ];

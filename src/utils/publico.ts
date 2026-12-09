@@ -330,3 +330,37 @@ export const getTestimonios = cache(async (): Promise<TestimonioPublico[]> => {
     return fallback;
   }
 });
+
+/* ============ NOTICIAS / BLOG (noticias tipo='noticia') ============ */
+export type NoticiaPublica = {
+  id: string;
+  titulo: string;
+  autor: string | null;
+  imagen_url: string | null;
+  contenido: string;
+  created_at: string | null;
+};
+
+export const getNoticias = cache(async (): Promise<NoticiaPublica[]> => {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("noticias")
+      .select("id, titulo, autor, imagen_url, contenido, created_at")
+      .eq("tipo", "noticia")
+      .order("id", { ascending: false });
+
+    if (error || !data) return [];
+
+    return data.map((r) => ({
+      id: String(r.id),
+      titulo: (r.titulo as string) ?? "—",
+      autor: (r.autor as string) ?? null,
+      imagen_url: (r.imagen_url as string) ?? null,
+      contenido: (r.contenido as string) ?? "",
+      created_at: (r.created_at as string) ?? null,
+    }));
+  } catch {
+    return [];
+  }
+});
