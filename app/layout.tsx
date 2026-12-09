@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LOGO_URL, OG_IMAGE, IGLESIA } from "@/app/data/iglesia";
 import { getSettings } from "@/src/utils/settings";
+import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -80,6 +81,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         {children}
+        <ServiceWorkerRegister />
         {/* Vercel Web Analytics + Core Web Vitals (LCP/INP/CLS) para SEO. */}
         <Analytics />
         <SpeedInsights />

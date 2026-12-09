@@ -14,6 +14,7 @@ export type TabId =
   | "cuidado"
   | "finanzas"
   | "peticiones"
+  | "visitas"
   | "multimedia"
   | "seo"
   | "usuarios"

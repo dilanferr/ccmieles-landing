@@ -51,6 +51,7 @@ import AsistenciaModule from "./AsistenciaModule";
 import PapeleraModule from "./PapeleraModule";
 import ConsolidacionModule from "./ConsolidacionModule";
 import CuidadoModule from "./CuidadoModule";
+import VisitasModule from "./VisitasModule";
 import { getDb } from "./db";
 
 type NavItem = { id: TabId; label: string; Icon: Icon; soon?: boolean };
@@ -99,6 +100,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { id: "asistencia", label: "Asistencia y Check-in", Icon: UserCheckIcon },
       { id: "inventario", label: "Inventario y Bienes", Icon: BoxIcon },
       { id: "peticiones", label: "Peticiones", Icon: PrayingHands },
+      { id: "visitas", label: "Quiero visitar", Icon: HeartIcon },
     ],
   },
   {
@@ -441,6 +443,7 @@ export function AdminShell({
             {tab === "papelera" && <PapeleraModule rol={rol} />}
             {tab === "consolidacion" && <ConsolidacionModule rol={rol} />}
             {tab === "cuidado" && <CuidadoModule />}
+            {tab === "visitas" && <VisitasModule />}
           </main>
         </div>
       </div>

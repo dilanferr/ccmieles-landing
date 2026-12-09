@@ -8,6 +8,7 @@ import Reveal from "@/app/components/Reveal";
 import IconCardGrid from "@/app/components/IconCardGrid";
 import SectionHeader from "@/app/components/SectionHeader";
 import EscrituraBlock from "@/app/components/EscrituraBlock";
+import VersiculoDia from "@/app/components/VersiculoDia";
 import CtaFinal from "@/app/components/ministry/CtaFinal";
 import { getSettings } from "@/src/utils/settings";
 import { getEventos, getTestimonios } from "@/src/utils/publico";
@@ -320,6 +321,9 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* ============ VERSÍCULO DE LA SEMANA ============ */}
+      <VersiculoDia />
+
       {/* ============ QUÉ CREEMOS ============ */}
       <IconCardGrid
         eyebrow="Lo que creemos"
@@ -518,11 +522,10 @@ export default async function Home() {
         titulo="Te esperamos con los brazos abiertos"
         texto="Ven y vive la presencia de Dios junto a nuestra familia de fe. Hay un lugar para ti y para tu familia."
         primaryCta={{
-          label: "Cómo llegar",
-          href: s.mapsUrl,
-          external: true,
+          label: "Quiero visitar la iglesia",
+          href: "/visita",
         }}
-        secondaryCta={{ label: "Enviar petición de oración", href: "/oracion-peticion" }}
+        secondaryCta={{ label: "Cómo llegar", href: s.mapsUrl, external: true }}
       />
     </>
   );

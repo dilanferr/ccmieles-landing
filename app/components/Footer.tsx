@@ -23,6 +23,8 @@ const comunidad = [
   { label: "Comunidad", href: "/comunidad" },
   { label: "Testimonios", href: "/testimonios" },
   { label: "Entrevistas", href: "/entrevistas" },
+  { label: "Quiero visitar", href: "/visita" },
+  { label: "Oración y Petición", href: "/oracion-peticion" },
 ];
 
 const grupos = [
