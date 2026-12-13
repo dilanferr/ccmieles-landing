@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/src/utils/settings";
 import { IGLESIA } from "@/app/data/iglesia";
+import PrintButton from "../_components/PrintButton";
 
 export const metadata: Metadata = {
   title: "Proceso de Atención de Solicitudes ARCO — CCM",
@@ -15,12 +16,7 @@ export default async function SolicitudDerechosPage() {
       {/* Barra superior */}
       <div className="print:hidden sticky top-0 z-10 flex items-center justify-between bg-slate-900 px-6 py-3">
         <span className="text-sm font-semibold text-white">Proceso de Atención de Solicitudes ARCO</span>
-        <button
-          onClick={() => window.print()}
-          className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-400"
-        >
-          Imprimir / Guardar como PDF
-        </button>
+        <PrintButton />
       </div>
 
       <div className="mx-auto max-w-[700px] px-10 py-12 print:py-8 text-slate-900 text-sm leading-relaxed">

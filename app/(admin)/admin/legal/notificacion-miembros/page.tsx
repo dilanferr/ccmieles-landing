@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/src/utils/settings";
 import { IGLESIA } from "@/app/data/iglesia";
+import PrintButton from "../_components/PrintButton";
 
 export const metadata: Metadata = {
   title: "Carta de Notificación a Miembros — CCM",
@@ -23,12 +24,7 @@ export default async function NotificacionMiembrosPage() {
           <span className="text-sm font-semibold text-white">Carta de Notificación a Miembros Existentes</span>
           <span className="ml-3 text-xs text-slate-400">Imprimir una copia por cada miembro ya registrado</span>
         </div>
-        <button
-          onClick={() => window.print()}
-          className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-400"
-        >
-          Imprimir / Guardar como PDF
-        </button>
+        <PrintButton />
       </div>
 
       {/* Carta */}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/src/utils/settings";
 import { IGLESIA } from "@/app/data/iglesia";
+import PrintButton from "./PrintButton";
 
 export const metadata: Metadata = {
   title: "Registro de Actividades de Tratamiento — Admin CCM",
@@ -542,12 +543,7 @@ export default async function RegistroTratamientoPage() {
 
         {/* ── Botón imprimir ── */}
         <div className="mt-8 flex justify-end gap-3 print:hidden">
-          <button
-            onClick={() => window.print()}
-            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 transition-colors"
-          >
-            Imprimir / Guardar como PDF
-          </button>
+          <PrintButton />
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-400 print:mt-4">
