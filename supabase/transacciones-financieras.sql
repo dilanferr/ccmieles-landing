@@ -1,3 +1,12 @@
+-- ⚠️ OBSOLETO EN PRODUCCIÓN (dic 2026): este script crea una política
+--    permisiva (cualquier usuario con sesión, de cualquier rol y aunque esté
+--    inactivo, puede leer, crear, editar y borrar TODA la tesorería). Sus
+--    permisos fueron reemplazados por rbac-roles.sql. NO lo vuelvas a correr
+--    en la base actual. Sólo sirve para una instalación desde cero y ANTES de
+--    rbac-roles.sql. Si ya lo corriste por error, vuelve a correr
+--    rbac-roles.sql (security-hardening-rls.sql no toca esta tabla).
+--    Ver supabase/README.md.
+
 -- ===================================================================
 --  Centro Cristiano Mieles · Tabla TRANSACCIONES_FINANCIERAS (Tesorería)
 --  Control de ingresos y egresos de la iglesia. Uso interno del panel.

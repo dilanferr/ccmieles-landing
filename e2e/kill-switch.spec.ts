@@ -24,6 +24,6 @@ test.describe("Kill-switch de usuarios desactivados", () => {
 
     // Auth de Supabase tiene éxito, pero el middleware lo redirige por activo=false.
     await page.waitForURL(/\/login\?error=cuenta_desactivada/);
-    await expect(page.getByText(/cuenta está desactivada/i)).toBeVisible();
+    await expect(page.getByText(/no está activa o fue desactivada/i)).toBeVisible();
   });
 });

@@ -5,6 +5,7 @@ import { Card, Alerta, EstadoVacio, ModuleHeader } from "./ui";
 import { LockIcon } from "@/app/components/icons";
 import { getDb } from "./db";
 import type { Rol } from "./types";
+import { ETIQUETA_ROL, ROLES_PANEL, esRol, resumenAcceso } from "./permisos-panel";
 import {
   actualizarRolUsuario,
   cambiarEstadoUsuario,
@@ -26,28 +27,14 @@ type FilaDB = {
   activo: boolean;
 };
 
-const ROLES: { id: Rol; label: string; desc: string }[] = [
-  { id: "admin", label: "Admin", desc: "Acceso total" },
-  { id: "pastor", label: "Pastor", desc: "Acceso total" },
-  { id: "tesorero", label: "Tesorero", desc: "Dashboard + Finanzas" },
-  { id: "lider", label: "Líder / Servidor", desc: "Dashboard + Servicios + Turnos" },
-  { id: "secretaria", label: "Secretaría", desc: "Dashboard + Fichas + Servicios" },
-  { id: "intercesion", label: "Intercesión", desc: "Dashboard + Peticiones" },
-  {
-    id: "logistica",
-    label: "Logística",
-    desc: "Dashboard + Turnos + Servicios + Inventario",
-  },
-];
-const ROL_LABEL: Record<Rol, string> = {
-  admin: "Admin",
-  pastor: "Pastor",
-  tesorero: "Tesorero",
-  lider: "Líder / Servidor",
-  secretaria: "Secretaría",
-  intercesion: "Intercesión",
-  logistica: "Logística",
-};
+// Nombre y acceso de cada rol, derivados de permisos-panel.ts (las mismas
+// reglas con que AdminShell arma el menú): la descripción no puede quedar
+// desalineada con lo que el rol realmente puede abrir.
+const ROLES: { id: Rol; label: string; acceso: string }[] = ROLES_PANEL.map((id) => ({
+  id,
+  label: ETIQUETA_ROL[id],
+  acceso: resumenAcceso(id),
+}));
 const ROL_COLOR: Record<Rol, string> = {
   admin: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
   pastor: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
@@ -61,6 +48,11 @@ const ROL_COLOR: Record<Rol, string> = {
   logistica:
     "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300",
 };
+// El rol viene de la BD (perfiles.rol): sólo se leen claves propias, así un
+// valor como "__proto__" se muestra tal cual y no como un objeto que React no
+// puede dibujar.
+const etiquetaRol = (rol: string) => (esRol(rol) ? ETIQUETA_ROL[rol] : rol);
+const colorRol = (rol: string) => (esRol(rol) ? ROL_COLOR[rol] : "");
 
 const SEL_CLS =
   "rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-sm text-slate-700 outline-none transition-colors focus:border-blue-400 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200";
@@ -106,7 +98,7 @@ export default function UsuariosModule({ miId }: { miId: string }) {
       setMsg({ ok: false, text: res.error ?? "No se pudo cambiar el rol." });
       return;
     }
-    setMsg({ ok: true, text: `Rol actualizado a ${ROL_LABEL[rol]}.` });
+    setMsg({ ok: true, text: `Rol actualizado a ${etiquetaRol(rol)}.` });
   }
 
   async function alternarActivo(u: Usuario) {
@@ -136,9 +128,31 @@ export default function UsuariosModule({ miId }: { miId: string }) {
 
       <div className="mb-5 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
         Los usuarios se crean en <strong>Supabase → Authentication → Users</strong>.
-        Al crearse, aparecen aquí con el rol mínimo (<em>Líder</em>); luego les
-        asignas el rol que corresponda.
+        Al crearse, aparecen aquí <strong>inactivos</strong> y con el rol mínimo
+        (<em>Líder</em>): actívalos y asígnales el rol que corresponda. Así nadie
+        entra al panel sin tu aprobación.
       </div>
+
+      {/* Qué abre cada rol: sale de permisos-panel, igual que el menú. */}
+      <details className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
+          ¿Qué puede abrir cada rol?
+        </summary>
+        <dl className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
+          {ROLES.map((r) => (
+            <div key={r.id} className="contents">
+              <dt>
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${colorRol(r.id)}`}
+                >
+                  {r.label}
+                </span>
+              </dt>
+              <dd className="text-slate-600 dark:text-slate-300">{r.acceso}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
 
       <Card className="p-0 sm:p-0">
         {loading ? (
@@ -183,15 +197,19 @@ export default function UsuariosModule({ miId }: { miId: string }) {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`hidden rounded-full px-2.5 py-1 text-xs font-bold sm:inline-block ${ROL_COLOR[u.rol]}`}
+                            className={`hidden rounded-full px-2.5 py-1 text-xs font-bold sm:inline-block ${colorRol(u.rol)}`}
                           >
-                            {ROL_LABEL[u.rol]}
+                            {etiquetaRol(u.rol)}
                           </span>
                           <select
                             value={u.rol}
                             disabled={soyYo}
                             title={
-                              soyYo ? "No puedes cambiar tu propio rol" : undefined
+                              soyYo
+                                ? "No puedes cambiar tu propio rol"
+                                : esRol(u.rol)
+                                  ? resumenAcceso(u.rol)
+                                  : undefined
                             }
                             onChange={(e) =>
                               cambiarRol(u, e.target.value as Rol)
@@ -200,7 +218,7 @@ export default function UsuariosModule({ miId }: { miId: string }) {
                           >
                             {ROLES.map((r) => (
                               <option key={r.id} value={r.id}>
-                                {r.label} · {r.desc}
+                                {r.label}
                               </option>
                             ))}
                           </select>

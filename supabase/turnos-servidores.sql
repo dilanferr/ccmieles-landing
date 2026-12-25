@@ -1,3 +1,13 @@
+-- ⚠️ NO LO VUELVAS A CORRER EN PRODUCCIÓN (dic 2026): sus tablas y permisos
+--    siguen vigentes, pero trae la PRIMERA versión de directorio_miembros():
+--    al correrlo de nuevo, las fichas eliminadas (Papelera) vuelven a
+--    aparecer en los listados de miembros del panel (Turnos, Asistencia,
+--    Inventario) y el rol logística se queda sin listado. La versión actual
+--    está en inventario-bienes.sql. Sólo sirve para una instalación desde cero
+--    y ANTES de auditoria-soft-delete.sql e inventario-bienes.sql. Si ya lo
+--    corriste por error, vuelve a correr inventario-bienes.sql.
+--    Ver supabase/README.md.
+
 -- ===================================================================
 --  Centro Cristiano Mieles · Turnos y Servidores
 --  Equipos + asignaciones de turnos. Acceso: admin, pastor, lider.

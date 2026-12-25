@@ -77,9 +77,9 @@ de permisos separa claramente restaurar de purgar.
 
 ### Gating en dos capas
 
-1. **UI (`AdminShell`):** la pestaña *Papelera* (grupo *Administración*) no está
-   en `ACCESO_EXTRA`, por lo que `puedeVer()` la resuelve **solo** vía
-   `ROLES_TOTALES = ["admin", "pastor"]`. El mismo guard bloquea `ir("papelera")`
+1. **UI (`AdminShell` con las reglas de `permisos-panel.ts`):** la pestaña
+   *Papelera* (grupo *Administración*) no está en `ACCESO_EXTRA`, por lo que
+   `puedeVer()` la resuelve **solo** vía `ROLES_TOTALES = ["admin", "pastor"]`. El mismo guard bloquea `ir("papelera")`
    para cualquier otro rol. En el módulo, el botón **Eliminar definitivamente**
    se renderiza únicamente si `rol === "admin"`.
 2. **Server Actions (defensa en profundidad):** cada acción revalida sesión +
@@ -178,7 +178,7 @@ CI en cada push/PR.
 |---|---|
 | Server Actions | `app/(admin)/admin/_components/papelera-actions.ts` |
 | UI | `app/(admin)/admin/_components/PapeleraModule.tsx` |
-| Navegación / RBAC | `app/(admin)/admin/_components/AdminShell.tsx`, `types.ts` |
+| Navegación / RBAC | `app/(admin)/admin/_components/AdminShell.tsx` (menú), `permisos-panel.ts` (RBAC), `types.ts` |
 | Tests | `tests/unit/papelera-actions.test.ts` |
 | Compartidos | `mi_rol()`, `fn_audit_log_trigger()`, patrón `eliminado_at` de cada tabla |
 

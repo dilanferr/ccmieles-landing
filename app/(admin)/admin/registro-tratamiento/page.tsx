@@ -2,304 +2,19 @@ import type { Metadata } from "next";
 import { getSettings } from "@/src/utils/settings";
 import { IGLESIA } from "@/app/data/iglesia";
 import PrintButton from "./PrintButton";
+import { ACTIVIDADES, PROCESADORES } from "./actividades";
 
 export const metadata: Metadata = {
   title: "Registro de Actividades de Tratamiento — Admin CCM",
   robots: { index: false, follow: false },
 };
 
-const hoy = new Date().toLocaleDateString("es-CL", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-const VERSION = "1.0";
+const VERSION = "1.1";
+// Desde cuándo rige ESTE documento (no la ley: ver la sección «Marco legal»).
 const VIGENTE_DESDE = "diciembre 2026";
-
-/* ─── Tipos ─────────────────────────────────────────────────────────────── */
-interface Actividad {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  titulares: string;
-  categorias: string[];
-  sensibles?: string[];
-  baseLegal: string;
-  finalidad: string;
-  destinatarios: string[];
-  transferencias: string;
-  retencion: string;
-  medidas: string[];
-  derechos: string;
-}
-
-/* ─── Datos ──────────────────────────────────────────────────────────────── */
-const ACTIVIDADES: Actividad[] = [
-  {
-    id: "AT-01",
-    nombre: "Analytics anónimos del sitio web",
-    descripcion:
-      "Registro técnico de páginas visitadas en ccmieles.cl sin identificar al usuario.",
-    titulares: "Visitantes del sitio web (público general)",
-    categorias: [
-      "Ruta de página visitada",
-      "Tipo de dispositivo (móvil / escritorio)",
-      "País y ciudad aproximada (derivados de IP, sin almacenar la IP)",
-      "Identificador de sesión anónimo (UUID aleatorio, no vinculado a ninguna persona)",
-      "Referrer (URL de origen de la visita)",
-      "Parámetros UTM de campañas",
-    ],
-    baseLegal:
-      "Art. 13 letra f) Ley 21.719 — Interés legítimo del responsable (mejora continua del sitio). No se tratan datos personales identificables.",
-    finalidad:
-      "Conocer qué secciones del sitio son más visitadas para mejorar el contenido y la experiencia de navegación.",
-    destinatarios: [
-      "Supabase Inc. (procesador — base de datos en la nube, servidores en AWS us-east-1)",
-      "Vercel Inc. (procesador — hosting y CDN, servidores en AWS us-east-1)",
-    ],
-    transferencias:
-      "Supabase y Vercel operan en Estados Unidos. Ambas cuentan con cláusulas contractuales estándar y políticas de privacidad compatibles con la protección de datos.",
-    retencion: "12 meses desde el registro. Eliminación automática pasado ese plazo.",
-    medidas: [
-      "Sin almacenamiento de IP",
-      "Sin cookies de rastreo",
-      "Session_id en sessionStorage (se elimina al cerrar pestaña)",
-      "Conexión cifrada HTTPS/TLS 1.3",
-      "RLS en Supabase: solo INSERT anónimo, SELECT solo para administradores autenticados",
-    ],
-    derechos:
-      "Al no existir datos personales identificables, no aplica el ejercicio de derechos ARCO. Para consultas: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-02",
-    nombre: "Peticiones de oración",
-    descripcion:
-      "Recepción y gestión de solicitudes de oración enviadas por el público a través del formulario en /oracion-peticion.",
-    titulares: "Personas que envían voluntariamente una petición de oración",
-    categorias: [
-      "Nombre y apellido",
-      "Motivo de oración (categoría general)",
-      "Descripción de la petición (texto libre)",
-    ],
-    sensibles: [
-      "Puede contener información de salud, situaciones familiares o espirituales sensibles según lo que el titular decida compartir libremente.",
-    ],
-    baseLegal:
-      "Art. 13 letra a) Ley 21.719 — Consentimiento expreso del titular, quien ingresa y envía los datos voluntariamente. El formulario informa el uso.",
-    finalidad:
-      "Intercesión pastoral por el titular y seguimiento espiritual por el Cuerpo Ministerial de la iglesia.",
-    destinatarios: [
-      "Cuerpo Ministerial de Centro Cristiano Mieles (acceso restringido a usuarios administradores con sesión activa)",
-      "Supabase Inc. (procesador — base de datos)",
-    ],
-    transferencias: "Ver AT-01 (Supabase en EE.UU.).",
-    retencion:
-      "Hasta que el pastor o encargado marque la petición como atendida, o máximo 2 años desde su recepción.",
-    medidas: [
-      "Acceso exclusivo para administradores autenticados (Supabase Auth + middleware Next.js)",
-      "No se muestra públicamente en ninguna parte del sitio",
-      "Conexión cifrada HTTPS",
-      "Rate limiting: máx. 5 envíos por IP por minuto",
-      "Honeypot anti-spam en el formulario",
-      "Validación de tiempo de llenado (mín. 3 segundos)",
-    ],
-    derechos:
-      "El titular puede solicitar acceso, rectificación o eliminación de su petición escribiendo a contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-03",
-    nombre: "Registro de miembros de la congregación",
-    descripcion:
-      "Base de datos interna de los miembros activos e históricos de la iglesia, administrada por el pastor y equipo.",
-    titulares: "Miembros de Centro Cristiano Mieles",
-    categorias: [
-      "Nombre completo",
-      "RUT",
-      "Teléfono",
-      "Correo electrónico",
-      "Dirección",
-      "Fecha de nacimiento",
-      "Fecha de ingreso a la iglesia",
-      "Fecha de bautismo",
-      "Contacto de emergencia (nombre y teléfono)",
-    ],
-    sensibles: [
-      "Información de salud (campo libre)",
-      "Tipo de sangre",
-      "Firma digital",
-    ],
-    baseLegal:
-      "Art. 13 letra a) Ley 21.719 — Consentimiento expreso del miembro al momento de su incorporación formal. Para datos sensibles de salud: Art. 16 Ley 21.719 — consentimiento específico para ese tratamiento.",
-    finalidad:
-      "Gestión pastoral, comunicación interna, coordinación de ministerios, registro histórico de la congregación, y atención de emergencias.",
-    destinatarios: [
-      "Pastor(es) y equipo ministerial autorizado (acceso restringido)",
-      "Supabase Inc. (procesador)",
-    ],
-    transferencias: "Ver AT-01 (Supabase en EE.UU.).",
-    retencion:
-      "Mientras el miembro permanezca activo. Tras baja: 5 años por razones de registro histórico eclesiástico, luego anonimización o eliminación.",
-    medidas: [
-      "Acceso exclusivo para administradores autenticados",
-      "RLS en Supabase por rol de usuario",
-      "No accesible desde la web pública",
-      "Datos sensibles (salud, tipo de sangre) solo visibles para el pastor",
-      "Conexión cifrada HTTPS/TLS 1.3",
-      "Auditoría de accesos mediante módulo de Auditoría en el panel",
-    ],
-    derechos:
-      "Los miembros tienen derecho a acceder, rectificar, cancelar u oponerse al tratamiento de sus datos. Contacto: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-04",
-    nombre: "Consolidación de visitantes",
-    descripcion:
-      "Seguimiento pastoral de personas que visitaron la iglesia y requieren acompañamiento.",
-    titulares: "Visitantes de los cultos en proceso de consolidación espiritual",
-    categorias: [
-      "Nombre",
-      "Teléfono",
-      "Correo electrónico",
-      "Dirección",
-      "Estado de consolidación",
-      "Responsable de seguimiento",
-      "Fecha de bautismo (si aplica)",
-    ],
-    baseLegal:
-      "Art. 13 letra a) Ley 21.719 — Consentimiento al proporcionar sus datos al momento del check-in o contacto voluntario con la iglesia.",
-    finalidad:
-      "Acompañamiento pastoral y espiritual de nuevas personas que se integran a la congregación.",
-    destinatarios: [
-      "Encargados de consolidación (acceso restringido por rol)",
-      "Supabase Inc. (procesador)",
-    ],
-    transferencias: "Ver AT-01.",
-    retencion:
-      "Hasta completar el proceso de consolidación o 1 año sin actividad, lo que ocurra primero.",
-    medidas: [
-      "Acceso restringido por rol de usuario en el panel admin",
-      "No visible públicamente",
-      "Conexión cifrada",
-    ],
-    derechos:
-      "El titular puede solicitar acceso o eliminación de sus datos. Contacto: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-05",
-    nombre: "Registro de asistencia",
-    descripcion: "Control de asistencia a cultos y actividades de la iglesia.",
-    titulares: "Miembros y visitantes que participan en actividades",
-    categorias: [
-      "Nombre del visitante (si no es miembro registrado)",
-      "Referencia al miembro (ID interno, sin datos adicionales)",
-      "Tipo de asistente (miembro / visitante)",
-      "Fecha y culto al que asistió",
-    ],
-    baseLegal:
-      "Art. 13 letra f) Ley 21.719 — Interés legítimo de la organización religiosa para gestionar sus actividades internas.",
-    finalidad:
-      "Seguimiento de participación en la congregación, identificación de visitantes para consolidación.",
-    destinatarios: [
-      "Equipo administrativo de la iglesia",
-      "Supabase Inc. (procesador)",
-    ],
-    transferencias: "Ver AT-01.",
-    retencion: "2 años desde el registro.",
-    medidas: ["Acceso restringido a administradores", "Conexión cifrada"],
-    derechos:
-      "Contacto: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-06",
-    nombre: "Finanzas y préstamos internos",
-    descripcion:
-      "Registro de diezmos, ofrendas, ingresos, egresos y préstamos internos de la iglesia.",
-    titulares: "Miembros que realizan aportes o solicitan préstamos",
-    categorias: [
-      "Referencia interna al miembro (ID)",
-      "Monto",
-      "Fecha",
-      "Concepto",
-      "Estado del préstamo (si aplica)",
-    ],
-    baseLegal:
-      "Art. 13 letra c) Ley 21.719 — Cumplimiento de obligación legal (SII, declaraciones de renta de la organización) y Art. 13 letra f) interés legítimo organizacional.",
-    finalidad:
-      "Gestión financiera de la iglesia, cumplimiento tributario y registro contable.",
-    destinatarios: [
-      "Pastor y contador/tesorero autorizado",
-      "SII en caso de requerimiento legal",
-      "Supabase Inc. (procesador)",
-    ],
-    transferencias: "Ver AT-01.",
-    retencion: "6 años (obligación tributaria según Código Tributario chileno).",
-    medidas: [
-      "Acceso exclusivo para rol financiero autorizado",
-      "Conexión cifrada",
-      "RLS por rol",
-    ],
-    derechos: "Contacto: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-07",
-    nombre: "Cuentas de administración del panel",
-    descripcion:
-      "Gestión de accesos al panel administrativo del sitio web (ccmieles.cl/admin).",
-    titulares: "Pastores, líderes y colaboradores con acceso al panel admin",
-    categorias: [
-      "Correo electrónico",
-      "Contraseña (almacenada como hash bcrypt — nunca en texto plano)",
-      "Rol asignado (pastor, admin, lector, etc.)",
-      "Estado de la cuenta (activo/desactivado)",
-      "Fecha de creación",
-    ],
-    baseLegal:
-      "Art. 13 letra b) Ley 21.719 — Ejecución de relación contractual/voluntaria con la organización.",
-    finalidad:
-      "Control de acceso seguro al panel de administración del sitio web de la iglesia.",
-    destinatarios: [
-      "Supabase Inc. — Supabase Auth (procesador de identidad)",
-      "Vercel Inc. (procesador — hosting de la aplicación)",
-    ],
-    transferencias: "Ver AT-01.",
-    retencion: "Mientras la cuenta esté activa. Eliminación a solicitud del titular.",
-    medidas: [
-      "Contraseñas hasheadas con bcrypt (nunca texto plano)",
-      "Sesiones con cookies HttpOnly/Secure gestionadas por Supabase Auth",
-      "Kill-switch: cuenta desactivada = acceso bloqueado de inmediato",
-      "Middleware de autenticación en cada ruta /admin",
-      "HTTPS obligatorio",
-    ],
-    derechos:
-      "El titular puede solicitar eliminación de su cuenta. Contacto: contacto@ccmieles.cl",
-  },
-  {
-    id: "AT-08",
-    nombre: "Clasificados y avisos comunitarios",
-    descripcion:
-      "Avisos de servicios y oficios publicados por miembros de la congregación.",
-    titulares: "Miembros que publican avisos en la sección Comunidad",
-    categorias: [
-      "Nombre del publicante",
-      "Descripción del servicio u oficio",
-      "Información de contacto (si el miembro decide incluirla)",
-    ],
-    baseLegal:
-      "Art. 13 letra a) Ley 21.719 — Consentimiento al crear voluntariamente el aviso.",
-    finalidad:
-      "Facilitar el apoyo mutuo entre miembros de la congregación.",
-    destinatarios: [
-      "Público general (los avisos son visibles en el sitio web)",
-      "Supabase Inc. (procesador)",
-    ],
-    transferencias: "Ver AT-01.",
-    retencion: "Hasta que el miembro o administrador elimine el aviso, o 1 año de inactividad.",
-    medidas: ["Moderación por administrador antes de publicar", "Conexión cifrada"],
-    derechos:
-      "El titular puede solicitar eliminación de su aviso. Contacto: contacto@ccmieles.cl",
-  },
-];
+// Fecha de la última revisión del contenido: se cambia a mano junto con
+// VERSION (no la fecha del día, que cambiaría sin que cambie el documento).
+const REVISADO = "13 de diciembre de 2026";
 
 /* ─── Componentes de presentación ───────────────────────────────────────── */
 function Badge({ children, color = "blue" }: { children: React.ReactNode; color?: "blue" | "red" | "amber" | "green" }) {
@@ -341,13 +56,14 @@ export default async function RegistroTratamientoPage() {
                 Registro de Actividades de Tratamiento
               </h1>
               <p className="mt-1 text-base text-slate-600">
-                Ley N° 21.719 de Protección de Datos Personales — Chile
+                Ley N° 19.628 sobre protección de la vida privada (vigente), y su reforma por la Ley N° 21.719,
+                que entra en vigencia el 15 de octubre de 2027 (Ley N° 21.855) — Chile
               </p>
             </div>
             <div className="text-right text-xs text-slate-500 print:text-[10px]">
               <p>Versión {VERSION}</p>
-              <p>Vigente desde: {VIGENTE_DESDE}</p>
-              <p>Generado: {hoy}</p>
+              <p>Documento vigente desde: {VIGENTE_DESDE}</p>
+              <p>Revisado: {REVISADO}</p>
             </div>
           </div>
 
@@ -365,6 +81,36 @@ export default async function RegistroTratamientoPage() {
           </div>
         </div>
 
+        {/* ── Marco legal ── */}
+        <section className="mb-10 rounded-xl border border-slate-200 bg-white p-6 print:break-inside-avoid">
+          <h2 className="mb-4 text-lg font-bold text-slate-900">Marco legal</h2>
+          <div className="space-y-3 text-sm text-slate-700">
+            <p>
+              <strong>Hoy rige la Ley N° 19.628 sobre protección de la vida privada.</strong> Como regla general, un
+              dato personal sólo puede tratarse si la ley lo autoriza o si el titular consiente expresamente, por
+              escrito e informado del propósito (art. 4). Los datos sensibles (entre ellos, las creencias religiosas
+              y la salud: art. 2 letra g)) sólo pueden tratarse con consentimiento del titular, cuando la ley lo
+              autorice o para beneficios de salud que le correspondan (art. 10).
+            </p>
+            <p>
+              <strong>La Ley N° 21.719 reforma la Ley N° 19.628</strong> y crea la Agencia de Protección de Datos
+              Personales. Entra en vigencia el 15 de octubre de 2027 (fecha fijada por la Ley N° 21.855). Las citas
+              «Art. N Ley 19.628 (texto Ley 21.719)» se refieren al texto reformado: consentimiento (art. 12), otras
+              bases de licitud (art. 13), datos sensibles (arts. 16 y 16 bis) y transferencias internacionales (arts.
+              27 a 29). Cada actividad indica su base legal de hoy y la que regirá desde esa fecha.
+            </p>
+            <p>
+              <strong>Este registro es un documento interno de buena práctica:</strong> la ley no exige, en general,
+              llevarlo. Sirve de base para un modelo de prevención de infracciones voluntario (art. 49 letra c) Ley
+              19.628, texto Ley 21.719) y para responder a los titulares.
+            </p>
+            <p className="text-xs text-slate-500">
+              Las bases legales y lecturas de este registro son una guía interna: conviene que las revise un abogado,
+              sobre todo antes del 15 de octubre de 2027.
+            </p>
+          </div>
+        </section>
+
         {/* ── Resumen ejecutivo ── */}
         <div className="mb-10 rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="mb-4 text-lg font-bold text-slate-900">Resumen del registro</h2>
@@ -378,7 +124,7 @@ export default async function RegistroTratamientoPage() {
               <p className="mt-1 text-xs font-semibold text-slate-500 uppercase tracking-wide">Con datos sensibles</p>
             </div>
             <div className="rounded-lg bg-amber-50 p-4 text-center">
-              <p className="text-3xl font-bold text-amber-700">2</p>
+              <p className="text-3xl font-bold text-amber-700">{PROCESADORES.length}</p>
               <p className="mt-1 text-xs font-semibold text-slate-500 uppercase tracking-wide">Procesadores externos</p>
             </div>
             <div className="rounded-lg bg-green-50 p-4 text-center">
@@ -388,7 +134,20 @@ export default async function RegistroTratamientoPage() {
           </div>
 
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            <strong>⚠️ Datos sensibles identificados:</strong> Las actividades AT-02 (peticiones de oración) y AT-03 (miembros) pueden contener datos de salud. Según el Art. 16 de la Ley 21.719, estos requieren consentimiento expreso y específico del titular, y medidas de seguridad reforzadas.
+            <strong>⚠️ Datos sensibles identificados:</strong> AT-02 (peticiones de oración) y AT-09 (solicitudes de
+            visita) pueden revelar creencias religiosas e incluir datos de salud en su texto libre; AT-03 (miembros)
+            revela creencias religiosas e incluye datos de salud y tipo de sangre; AT-04 (consolidación: proceso de
+            integración, bautismo y notas de seguimiento en texto libre), AT-05 (asistencia a cultos), AT-07 (rol de
+            cada cuenta del panel), AT-08 (avisos de miembros publicados en Comunidad), AT-10 (turnos y pauta de
+            servicios) y AT-12 (fotos, testimonios y entrevistas publicados) revelan creencias religiosas. AT-06 (finanzas) también trata datos sensibles si
+            un diezmo u ofrenda identifica a quien lo aporta (creencias religiosas) o un egreso de ayuda social a su
+            beneficiario (situación socioeconómica, dato sensible desde el 15 de octubre de 2027). Hoy, la
+            Ley N° 19.628 sólo permite tratarlos con
+            consentimiento del titular, cuando la ley lo autorice o para beneficios de salud (art. 10). Desde el 15 de
+            octubre de 2027 se exigirá consentimiento expreso (art. 16 Ley 19.628, texto Ley 21.719), salvo
+            excepciones como la del art. 16 letra b) para los miembros (ver AT-03; si se invocara, el art. 15 ter letra
+            d) exige una evaluación de impacto previa: revisar con un abogado), y los datos de salud quedan además
+            sujetos al art. 16 bis. En todos los casos, con medidas de seguridad reforzadas.
           </div>
         </div>
 
@@ -426,7 +185,14 @@ export default async function RegistroTratamientoPage() {
                   </Fila>
                 )}
 
-                <Fila label="Base legal">{a.baseLegal}</Fila>
+                <Fila label="Base legal">
+                  <p>
+                    <span className="font-semibold">Hoy:</span> {a.baseLegal.hoy}
+                  </p>
+                  <p className="mt-1.5">
+                    <span className="font-semibold">Desde el 15-10-2027:</span> {a.baseLegal.reforma}
+                  </p>
+                </Fila>
                 <Fila label="Finalidad">{a.finalidad}</Fila>
 
                 <Fila label="Destinatarios">
@@ -454,22 +220,7 @@ export default async function RegistroTratamientoPage() {
         <section className="mt-10 rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="mb-4 text-lg font-bold text-slate-900">Procesadores de datos externos</h2>
           <div className="space-y-4 text-sm">
-            {[
-              {
-                nombre: "Supabase Inc.",
-                rol: "Base de datos, autenticación y almacenamiento",
-                pais: "Estados Unidos (AWS us-east-1)",
-                contrato: "Terms of Service + Data Processing Agreement (DPA) disponible en supabase.com/legal/dpa",
-                cert: "SOC 2 Type II",
-              },
-              {
-                nombre: "Vercel Inc.",
-                rol: "Hosting, CDN y funciones serverless",
-                pais: "Estados Unidos (AWS us-east-1)",
-                contrato: "Terms of Service + Data Processing Agreement en vercel.com/legal/dpa",
-                cert: "SOC 2 Type II, ISO 27001",
-              },
-            ].map((p) => (
+            {PROCESADORES.map((p) => (
               <div key={p.nombre} className="rounded-lg border border-slate-100 bg-slate-50 p-4 grid grid-cols-[140px_1fr] gap-x-4 gap-y-1">
                 <span className="font-semibold col-span-2 text-slate-900">{p.nombre}</span>
                 <span className="text-slate-500">Rol:</span><span>{p.rol}</span>
@@ -504,9 +255,12 @@ export default async function RegistroTratamientoPage() {
             ))}
           </div>
           <p className="mt-4 text-xs text-slate-500">
-            Plazo de respuesta: 30 días hábiles según Ley 21.719. En caso de insatisfacción, el titular podrá
-            recurrir ante la Agencia de Protección de Datos Personales una vez que esta entre en funciones
-            (previsto para diciembre 2026).
+            Hoy (art. 16 Ley 19.628): si la iglesia no se pronuncia dentro de 2 días hábiles, o deniega la solicitud,
+            el titular puede recurrir al juez de letras en lo civil del domicilio de la iglesia. Desde el 15 de octubre
+            de 2027 (arts. 11 y 41 Ley 19.628, texto Ley 21.719): la iglesia debe acusar recibo y responder dentro de 30
+            días corridos, prorrogables una vez por otros 30, y el titular podrá reclamar ante la Agencia de Protección
+            de Datos Personales. La portabilidad y la oposición en términos
+            generales son derechos del texto reformado; la iglesia los atiende desde ya.
           </p>
         </section>
 
@@ -516,7 +270,7 @@ export default async function RegistroTratamientoPage() {
           <div className="grid grid-cols-3 gap-6 text-sm">
             <div>
               <p className="font-semibold text-slate-700">Versión</p>
-              <p className="text-slate-600">{VERSION} — {hoy}</p>
+              <p className="text-slate-600">{VERSION} — {REVISADO}</p>
             </div>
             <div>
               <p className="font-semibold text-slate-700">Responsable del registro</p>
@@ -524,7 +278,10 @@ export default async function RegistroTratamientoPage() {
             </div>
             <div>
               <p className="font-semibold text-slate-700">Próxima revisión</p>
-              <p className="text-slate-600">Diciembre 2027 (o ante cualquier cambio en los tratamientos)</p>
+              <p className="text-slate-600">
+                Antes del 15 de octubre de 2027, cuando entra en vigencia la reforma (o ante cualquier cambio en los
+                tratamientos)
+              </p>
             </div>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-8">

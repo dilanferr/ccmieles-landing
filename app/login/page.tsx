@@ -26,7 +26,7 @@ function LoginForm() {
   // Mensaje inicial si el middleware nos mandó por cuenta desactivada.
   const [error, setError] = useState(
     params.get("error") === "cuenta_desactivada"
-      ? "Tu cuenta está desactivada. Contacta a un administrador para recuperar el acceso."
+      ? "Tu cuenta todavía no está activa o fue desactivada. Pide a un administrador que la active en el panel (Usuarios)."
       : "",
   );
 

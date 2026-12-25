@@ -80,7 +80,9 @@ vinculada.
 ## 3. Seguridad y RBAC
 
 Equipo de consolidación: **`admin`, `pastor`, `lider`, `secretaria`** (roles
-existentes, **sin rol nuevo**). Acceso en `AdminShell`:
+existentes, **sin rol nuevo**). Acceso en `_components/permisos-panel.ts`
+(lo usan el menú de `AdminShell`, el Dashboard y la descripción de cada rol
+en Usuarios y Roles):
 `ACCESO_EXTRA.consolidacion = ["lider", "secretaria"]` + acceso total de
 admin/pastor.
 
@@ -264,6 +266,6 @@ sin permiso, el badge simplemente no aparece).
 | Lógica pura (métricas/riesgo) | `app/(admin)/admin/_components/consolidacion-metricas.ts` |
 | UI | `app/(admin)/admin/_components/ConsolidacionModule.tsx` |
 | Integración | `app/(admin)/admin/_components/AsistenciaModule.tsx` (botón "→ Consolidar"), `papelera-actions.ts` (allowlist) |
-| Navegación / RBAC / Badge | `app/(admin)/admin/_components/AdminShell.tsx`, `types.ts` |
+| Navegación / RBAC / Badge | `app/(admin)/admin/_components/AdminShell.tsx` (menú y badge), `permisos-panel.ts` (RBAC), `types.ts` |
 | Tests | `tests/unit/consolidacion-actions.test.ts`, `tests/unit/consolidacion-metricas.test.ts` |
 | Compartidos | `mi_rol()`, `fn_audit_log_trigger()`, `fn_servidores()`, `fn_consolidacion_riesgo()`, patrón `eliminado_at` |

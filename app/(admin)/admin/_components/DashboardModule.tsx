@@ -4,6 +4,21 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getDb } from "./db";
 import { Card, EstadoVacio, ModuleHeader } from "./ui";
 import type { Rol, TabId } from "./types";
+import { puedeVer } from "./permisos-panel";
+import { fuentesPorSesion, resumenFuentes, type FilaVisita } from "./fuente-trafico";
+import {
+  MAX_FILAS,
+  detalleError,
+  esMuestraParcial,
+  etiquetaRuta,
+  estadoAnalitica,
+  fechaHoraCorta,
+  legible,
+  notaAnalitica,
+  paginasMasVistas,
+  ultimaVisita,
+  type EstadoAnalitica,
+} from "./analitica-estado";
 import {
   GridIcon,
   ChartIcon,
@@ -27,13 +42,22 @@ type Datos = {
   visitasHoy: number;
   visitasMes: number;
   activos: number;
-  topPaginas: { path: string; n: number }[];
+  // path null = visitas sin ruta (se muestran con etiquetaRuta).
+  topPaginas: { path: string | null; n: number }[];
   fuentes: { fuente: string; n: number }[];
-  sinAnalitica: boolean;
-  noticias: number;
-  eventos: number;
-  peticiones: number;
-  pendientes: number;
+  // Sesiones de TODAS las fuentes (no sólo de las 6 que se muestran): es el
+  // denominador de los porcentajes, para no inflarlos cuando hay más de 6.
+  fuentesTotal: number;
+  analitica: EstadoAnalitica;
+  // true si el mes tiene más visitas de las que la API entrega en una
+  // consulta: páginas y fuentes se calculan sobre las más recientes.
+  muestraParcial: boolean;
+  // null = no se pudo leer: se muestra "—", nunca un 0 que no es tal. Las
+  // peticiones también son null si el rol no puede leerlas (ni se muestran).
+  noticias: number | null;
+  eventos: number | null;
+  peticiones: number | null;
+  pendientes: number | null;
   supabaseOk: boolean;
   // Widgets según rol (null = el rol no tiene acceso a esa fuente).
   balance: { ingresos: number; egresos: number } | null;
@@ -58,21 +82,33 @@ const fechaCorta = (iso: string) => {
 const FINANZAS_ROLES: Rol[] = ["admin", "pastor", "tesorero"];
 const TURNOS_ROLES: Rol[] = ["admin", "pastor", "lider"];
 const MIEMBROS_ROLES: Rol[] = ["admin", "pastor", "secretaria"];
+// Los mismos que la RLS de peticiones_oracion (peticiones_lectura_rol). Para
+// el resto el conteo no falla: da 0, y el panel mostraba "0 pendientes".
+const PETICIONES_ROLES: Rol[] = ["admin", "pastor", "intercesion"];
 
-function fuenteDe(ref: string | null): string {
-  if (!ref) return "Directo";
-  try {
-    const h = new URL(ref).hostname.replace("www.", "");
-    if (h.includes("google")) return "Google";
-    if (h.includes("facebook") || h.includes("fb.")) return "Facebook";
-    if (h.includes("instagram")) return "Instagram";
-    if (h.includes("whatsapp") || h.includes("wa.me")) return "WhatsApp";
-    if (h.includes("bing")) return "Bing";
-    return h;
-  } catch {
-    return "Directo";
-  }
-}
+// Quién puede ABRIR la pestaña a la que lleva un atajo del panel: las mismas
+// reglas con que AdminShell arma el menú (permisos-panel.ts). Sin acceso, el
+// atajo no se dibuja como botón (no llevaría a ninguna parte) y sólo queda la
+// cifra.
+
+/** Lo que se muestra si la carga falla con una excepción: nada inventado. */
+const SIN_DATOS: Omit<Datos, "analitica"> = {
+  visitasHoy: 0,
+  visitasMes: 0,
+  activos: 0,
+  topPaginas: [],
+  fuentes: [],
+  fuentesTotal: 0,
+  muestraParcial: false,
+  noticias: null,
+  eventos: null,
+  peticiones: null,
+  pendientes: null,
+  supabaseOk: false,
+  balance: null,
+  turnos: null,
+  cumples: null,
+};
 
 export default function DashboardModule({
   onIr,
@@ -88,9 +124,12 @@ export default function DashboardModule({
   const verFinanzas = FINANZAS_ROLES.includes(rol);
   const verTurnos = TURNOS_ROLES.includes(rol);
   const verMiembros = MIEMBROS_ROLES.includes(rol);
+  const verPeticiones = PETICIONES_ROLES.includes(rol);
 
   useEffect(() => {
-    (async () => {
+    let vivo = true;
+
+    const cargar = async (): Promise<Datos> => {
       const now = new Date();
       const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const mes = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -112,59 +151,78 @@ export default function DashboardModule({
         return error ? null : (count ?? 0);
       };
 
-      // Contenido (siempre disponible).
+      // Contenido. Las peticiones, sólo si la RLS deja leerlas a este rol.
       const [noticias, eventos, peticiones, pendientes] = await Promise.all([
         countRows("noticias"),
         countRows("eventos"),
-        countRows("peticiones_oracion"),
-        countRows("peticiones_oracion", (q) => q.eq("leido", false)),
+        verPeticiones ? countRows("peticiones_oracion") : null,
+        verPeticiones
+          ? countRows("peticiones_oracion", (q) => q.eq("leido", false))
+          : null,
       ]);
 
-      // Analítica (tabla page_views — puede no existir todavía).
-      const visitasHoy = await countRows("page_views", (q) =>
-        q.gte("creado_at", hoy.toISOString()),
-      );
-      const sinAnalitica = visitasHoy === null;
+      // Analítica (page_views). Primero una lectura real: ver
+      // analitica-estado.ts. Cualquier error se muestra; nunca se convierte
+      // en "0 visitas".
+      const sonda = await supabase
+        .from("page_views")
+        .select("creado_at")
+        .order("creado_at", { ascending: false })
+        .limit(1);
+      let analitica = estadoAnalitica(sonda, now.getTime());
 
+      let visitasHoy = 0;
       let visitasMes = 0;
       let activos = 0;
-      let topPaginas: { path: string; n: number }[] = [];
+      let topPaginas: Datos["topPaginas"] = [];
       let fuentes: { fuente: string; n: number }[] = [];
+      let fuentesTotal = 0;
+      let muestraParcial = false;
 
-      if (!sinAnalitica) {
-        visitasMes = (await countRows("page_views", (q) =>
-          q.gte("creado_at", mes.toISOString()),
-        )) as number;
+      if (legible(analitica)) {
+        const [hoyN, mesN, recientes, muestra] = await Promise.all([
+          countRows("page_views", (q) => q.gte("creado_at", hoy.toISOString())),
+          countRows("page_views", (q) => q.gte("creado_at", mes.toISOString())),
+          supabase
+            .from("page_views")
+            .select("session_id")
+            .gte("creado_at", cinco.toISOString())
+            .limit(MAX_FILAS),
+          supabase
+            .from("page_views")
+            .select("path, session_id, referrer, utm_source, creado_at")
+            .gte("creado_at", mes.toISOString())
+            .order("creado_at", { ascending: false })
+            .limit(MAX_FILAS),
+        ]);
+        const fallo = recientes.error ?? muestra.error;
+        if (hoyN === null || mesN === null || fallo) {
+          analitica = {
+            tipo: "error",
+            detalle: fallo ? detalleError(fallo) : "no se pudieron contar las visitas",
+          };
+        } else {
+          visitasHoy = hoyN;
+          visitasMes = mesN;
+          // Sesiones distintas; una fila sin sesión (null o vacía) no cuenta.
+          activos = new Set(
+            ((recientes.data ?? []) as ({ session_id: string | null } | null)[])
+              .map((r) => r?.session_id)
+              .filter((sid): sid is string => typeof sid === "string" && sid !== ""),
+          ).size;
 
-        const { data: recientes } = await supabase
-          .from("page_views")
-          .select("session_id")
-          .gte("creado_at", cinco.toISOString())
-          .limit(1000);
-        activos = new Set(
-          (recientes ?? []).map((r: { session_id: string }) => r.session_id),
-        ).size;
-
-        const { data: muestra } = await supabase
-          .from("page_views")
-          .select("path, referrer")
-          .gte("creado_at", mes.toISOString())
-          .limit(3000);
-        const paths: Record<string, number> = {};
-        const refs: Record<string, number> = {};
-        (muestra ?? []).forEach((r: { path: string; referrer: string | null }) => {
-          paths[r.path] = (paths[r.path] ?? 0) + 1;
-          const f = fuenteDe(r.referrer);
-          refs[f] = (refs[f] ?? 0) + 1;
-        });
-        topPaginas = Object.entries(paths)
-          .map(([path, n]) => ({ path, n }))
-          .sort((a, b) => b.n - a.n)
-          .slice(0, 6);
-        fuentes = Object.entries(refs)
-          .map(([fuente, n]) => ({ fuente, n }))
-          .sort((a, b) => b.n - a.n)
-          .slice(0, 6);
+          const filas = (muestra.data ?? []) as (FilaVisita & { path: string | null })[];
+          // El conteo y la muestra son dos lecturas distintas: entre una y
+          // otra pueden llegar visitas nuevas. Sólo hubo recorte si la
+          // muestra llegó al tope de filas.
+          muestraParcial = esMuestraParcial(filas.length, mesN, MAX_FILAS);
+          topPaginas = paginasMasVistas(filas, 6);
+          // Una fuente por sesión (UTM primero), igual que en Impacto. Los
+          // porcentajes se calculan sobre todas, aunque se muestren 6.
+          const resumen = resumenFuentes(fuentesPorSesion(filas), 6);
+          fuentes = resumen.top;
+          fuentesTotal = resumen.total;
+        }
       }
 
       // ── Widgets según rol. La RLS es la barrera real; aquí sólo pedimos
@@ -248,24 +306,44 @@ export default function DashboardModule({
         }
       }
 
-      setD({
-        visitasHoy: visitasHoy ?? 0,
+      return {
+        visitasHoy,
         visitasMes,
         activos,
         topPaginas,
         fuentes,
-        sinAnalitica,
-        noticias: noticias ?? 0,
-        eventos: eventos ?? 0,
-        peticiones: peticiones ?? 0,
-        pendientes: pendientes ?? 0,
+        fuentesTotal,
+        analitica,
+        muestraParcial,
+        noticias,
+        eventos,
+        peticiones,
+        pendientes,
         supabaseOk: noticias !== null,
         balance,
         turnos,
         cumples,
-      });
+      };
+    };
+
+    (async () => {
+      let datos: Datos;
+      try {
+        datos = await cargar();
+      } catch (e) {
+        // Red de seguridad: una excepción (un dato inesperado, un fallo de
+        // red) ya no deja el panel en "Cargando…" para siempre; se ve el
+        // panel con el error a la vista.
+        console.error("[dashboard]", e);
+        datos = { ...SIN_DATOS, analitica: { tipo: "error", detalle: String(e) } };
+      }
+      if (!vivo) return;
+      setD(datos);
       setLoading(false);
     })();
+    return () => {
+      vivo = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -282,32 +360,38 @@ export default function DashboardModule({
     );
   }
 
+  const lee = legible(d.analitica);
+  const ultima = ultimaVisita(d.analitica);
+
   const kpis: { label: string; valor: string; sub?: string; Icon: Icon }[] = [
     {
       label: "Visitas hoy",
-      valor: d.sinAnalitica ? "—" : nf(d.visitasHoy),
+      valor: lee ? nf(d.visitasHoy) : "—",
       Icon: ChartIcon,
     },
     {
       label: "Visitas este mes",
-      valor: d.sinAnalitica ? "—" : nf(d.visitasMes),
+      valor: lee ? nf(d.visitasMes) : "—",
       Icon: ChartIcon,
     },
     {
       label: "Activos ahora",
-      valor: d.sinAnalitica ? "—" : nf(d.activos),
+      valor: lee ? nf(d.activos) : "—",
       sub: "últimos 5 min",
       Icon: GridIcon,
     },
-    {
-      label: "Peticiones pendientes",
-      valor: nf(d.pendientes),
-      sub: `${nf(d.peticiones)} en total`,
-      Icon: PrayingHands,
-    },
   ];
+  // Sólo para los roles que pueden leer las peticiones (PETICIONES_ROLES).
+  if (verPeticiones) {
+    kpis.push({
+      label: "Peticiones pendientes",
+      valor: d.pendientes === null ? "—" : nf(d.pendientes),
+      sub: d.peticiones === null ? undefined : `${nf(d.peticiones)} en total`,
+      Icon: PrayingHands,
+    });
+  }
 
-  const totalFuentes = d.fuentes.reduce((a, f) => a + f.n, 0) || 1;
+  const totalFuentes = d.fuentesTotal || 1;
   const maxPagina = d.topPaginas[0]?.n || 1;
 
   return (
@@ -318,27 +402,50 @@ export default function DashboardModule({
         descripcion="El estado completo de la iglesia digital, de un vistazo."
       />
 
-      {/* Aviso de estado inicial: analítica conectada pero aún sin visitas.
-          Mismo lenguaje visual que el banner del módulo de Impacto. */}
-      {!d.sinAnalitica && d.visitasMes === 0 && (
+      {/* Avisos de la analítica. Un error de lectura se muestra tal cual:
+          nunca se disfraza de "0 visitas". */}
+      {d.analitica.tipo === "error" ? (
+        <Card className="mb-6 flex items-center gap-4 border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-amber-600 shadow-sm dark:bg-slate-900 dark:text-amber-300">
+            <ChartIcon className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900 dark:text-white">
+              No se pudo leer la analítica
+            </p>
+            <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+              Las visitas no se muestran porque falló su lectura. Si se
+              repite, comparte este detalle con soporte:{" "}
+              <code className="break-all rounded bg-white/70 px-1 text-xs dark:bg-slate-900">
+                {d.analitica.detalle}
+              </code>
+            </p>
+          </div>
+        </Card>
+      ) : d.analitica.tipo === "sin-visitas" || (lee && d.visitasMes === 0) ? (
         <Card className="mb-6 flex items-center gap-4 border-blue-200 bg-linear-to-br from-blue-50 to-sky-50 dark:border-slate-700 dark:from-slate-800 dark:to-slate-800/60">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-blue-600 shadow-sm dark:bg-slate-900 dark:text-blue-300">
             <MegaphoneIcon className="h-6 w-6" />
           </span>
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              Recolectando datos…
+              {ultima ? "Sin visitas este mes" : "Aún no se registra ninguna visita"}
             </p>
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              ¡Comparte el enlace de la iglesia para empezar a medir el
-              movimiento!
+              {ultima
+                ? `La última visita registrada fue el ${fechaHoraCorta(ultima)}. ¡Comparte el enlace de la iglesia para empezar a medir el movimiento!`
+                : "Si el sitio ya está recibiendo visitas, el registro no está funcionando: avisa a soporte."}
             </p>
           </div>
         </Card>
-      )}
+      ) : null}
 
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${
+          kpis.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
         {kpis.map((k) => (
           <Card key={k.label} className="p-5 sm:p-6">
             <div className="flex items-center justify-between">
@@ -408,13 +515,15 @@ export default function DashboardModule({
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onIr("finanzas")}
-                      className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-                    >
-                      Ver tesorería →
-                    </button>
+                    {puedeVer(rol,"finanzas") && (
+                      <button
+                        type="button"
+                        onClick={() => onIr("finanzas")}
+                        className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      >
+                        Ver tesorería →
+                      </button>
+                    )}
                   </>
                 );
               })()}
@@ -458,13 +567,15 @@ export default function DashboardModule({
                   ))}
                 </ul>
               )}
-              <button
-                type="button"
-                onClick={() => onIr("turnos")}
-                className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-              >
-                Ver planilla →
-              </button>
+              {puedeVer(rol,"turnos") && (
+                <button
+                  type="button"
+                  onClick={() => onIr("turnos")}
+                  className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                >
+                  Ver planilla →
+                </button>
+              )}
             </Card>
           )}
 
@@ -499,13 +610,15 @@ export default function DashboardModule({
                   ))}
                 </ul>
               )}
-              <button
-                type="button"
-                onClick={() => onIr("miembros")}
-                className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-              >
-                Ver fichas →
-              </button>
+              {puedeVer(rol,"miembros") && (
+                <button
+                  type="button"
+                  onClick={() => onIr("miembros")}
+                  className="mt-4 self-start text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                >
+                  Ver fichas →
+                </button>
+              )}
             </Card>
           )}
         </div>
@@ -517,17 +630,20 @@ export default function DashboardModule({
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Páginas más visitadas
           </h3>
-          {d.sinAnalitica ? (
+          {lee && d.muestraParcial && <NotaMuestra />}
+          {d.analitica.tipo === "sin-tabla" ? (
             <ConectarAnalitica />
+          ) : !lee ? (
+            <SinLectura />
           ) : d.topPaginas.length === 0 ? (
             <p className="mt-4 text-sm text-slate-400">Aún sin datos este mes.</p>
           ) : (
             <ul className="mt-4 space-y-3">
-              {d.topPaginas.map((p) => (
-                <li key={p.path}>
+              {d.topPaginas.map((p, i) => (
+                <li key={i}>
                   <div className="flex items-center justify-between text-sm">
                     <span className="truncate font-medium text-slate-700 dark:text-slate-300">
-                      {p.path}
+                      {etiquetaRuta(p.path)}
                     </span>
                     <span className="text-slate-400">{nf(p.n)}</span>
                   </div>
@@ -547,8 +663,11 @@ export default function DashboardModule({
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Origen del tráfico
           </h3>
-          {d.sinAnalitica ? (
+          {lee && d.muestraParcial && <NotaMuestra />}
+          {d.analitica.tipo === "sin-tabla" ? (
             <ConectarAnalitica />
+          ) : !lee ? (
+            <SinLectura />
           ) : d.fuentes.length === 0 ? (
             <p className="mt-4 text-sm text-slate-400">Aún sin datos este mes.</p>
           ) : (
@@ -580,25 +699,34 @@ export default function DashboardModule({
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Contenido publicado
           </h3>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div
+            className={`mt-4 grid gap-4 ${
+              verPeticiones ? "sm:grid-cols-3" : "sm:grid-cols-2"
+            }`}
+          >
             <Atajo
               icon={<MegaphoneIcon className="h-5 w-5" />}
               valor={d.noticias}
               label="Publicaciones"
-              onClick={() => onIr("noticias")}
+              onClick={puedeVer(rol,"noticias") ? () => onIr("noticias") : undefined}
             />
             <Atajo
               icon={<CalendarIcon className="h-5 w-5" />}
               valor={d.eventos}
               label="Eventos"
-              onClick={() => onIr("eventos")}
+              onClick={puedeVer(rol,"eventos") ? () => onIr("eventos") : undefined}
             />
-            <Atajo
-              icon={<PrayingHands className="h-5 w-5" />}
-              valor={d.peticiones}
-              label="Peticiones"
-              onClick={() => onIr("peticiones")}
-            />
+            {/* Sin permiso de lectura no hay cifra que mostrar (la RLS da 0). */}
+            {verPeticiones && (
+              <Atajo
+                icon={<PrayingHands className="h-5 w-5" />}
+                valor={d.peticiones}
+                label="Peticiones"
+                onClick={
+                  puedeVer(rol,"peticiones") ? () => onIr("peticiones") : undefined
+                }
+              />
+            )}
           </div>
         </Card>
 
@@ -608,7 +736,11 @@ export default function DashboardModule({
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <Estado nombre="Supabase" ok={d.supabaseOk} />
-            <Estado nombre="Analítica" ok={!d.sinAnalitica} nota={d.sinAnalitica ? "sin conectar" : undefined} />
+            <Estado
+              nombre="Analítica"
+              ok={d.analitica.tipo === "ok"}
+              nota={notaAnalitica(d.analitica)}
+            />
             <Estado nombre="Cloudinary" ok />
             <Estado nombre="Vercel · SSL" ok />
           </ul>
@@ -625,25 +757,34 @@ function Atajo({
   onClick,
 }: {
   icon: ReactNode;
-  valor: number;
+  valor: number | null;
   label: string;
-  onClick: () => void;
+  /** Sin onClick (el rol no puede abrir la pestaña) se dibuja como tarjeta
+   *  fija: misma cifra, sin semántica de botón ni efecto al pasar el mouse. */
+  onClick?: () => void;
 }) {
+  const contenido = (
+    <>
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300">
+        {icon}
+      </span>
+      <span className="mt-3 block text-2xl font-bold text-slate-900 dark:text-white">
+        {valor === null ? "—" : nf(valor)}
+      </span>
+      <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+        {label}
+      </span>
+    </>
+  );
+  const base = "rounded-2xl border border-slate-200 p-4 text-left dark:border-slate-800";
+  if (!onClick) return <div className={base}>{contenido}</div>;
   return (
     <button
       type="button"
       onClick={onClick}
-      className="rounded-2xl border border-slate-200 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:hover:border-slate-700"
+      className={`${base} transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:hover:border-slate-700`}
     >
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300">
-        {icon}
-      </span>
-      <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
-        {nf(valor)}
-      </p>
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {label}
-      </p>
+      {contenido}
     </button>
   );
 }
@@ -678,12 +819,30 @@ function ConectarAnalitica() {
   return (
     <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
       <p className="font-semibold text-slate-700 dark:text-slate-200">
-        Conecta la analítica
+        Analítica sin conectar
       </p>
       <p className="mt-1 leading-relaxed">
-        Crea la tabla <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">page_views</code>{" "}
-        en Supabase y las visitas empezarán a registrarse automáticamente.
+        No se encontró la tabla de visitas{" "}
+        <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">page_views</code>{" "}
+        en la base de datos. Avisa a soporte para que ejecute la configuración
+        de analítica.
       </p>
     </div>
+  );
+}
+
+function SinLectura() {
+  return (
+    <p className="mt-4 text-sm text-amber-600 dark:text-amber-400">
+      No se pudo leer la analítica.
+    </p>
+  );
+}
+
+function NotaMuestra() {
+  return (
+    <p className="mt-1 text-xs text-slate-400">
+      Según las últimas {nf(MAX_FILAS)} visitas del mes.
+    </p>
   );
 }

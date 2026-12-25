@@ -8,12 +8,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const hoy = new Date().toLocaleDateString("es-CL", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
 export default async function ConsentimientoMiembroPage() {
   const s = await getSettings();
 
@@ -77,7 +71,7 @@ export default async function ConsentimientoMiembroPage() {
         <section className="mb-6 bg-slate-50 border border-slate-200 rounded-lg p-5 print:bg-transparent">
           <h2 className="font-bold text-slate-800 uppercase text-xs tracking-widest mb-3">II. Información al titular</h2>
           <p className="mb-2">
-            <strong>{s.nombre}</strong> ({IGLESIA.personaJuridica}), con domicilio en {s.direccion}, correo {s.correo}, es el <strong>Responsable del Tratamiento</strong> de sus datos personales, en conformidad con la Ley N° 21.719 de Protección de Datos Personales de Chile.
+            <strong>{s.nombre}</strong> ({IGLESIA.personaJuridica}), con domicilio en {s.direccion}, correo {s.correo}, es el <strong>Responsable del Tratamiento</strong> de sus datos personales, en conformidad con la Ley N° 19.628 sobre protección de la vida privada (vigente), y su reforma por la Ley N° 21.719, que entra en vigencia el 15 de octubre de 2027 (Ley N° 21.855).
           </p>
           <p className="mb-2">
             Los datos que nos proporcione serán utilizados <strong>exclusivamente</strong> para los siguientes fines:
@@ -85,11 +79,12 @@ export default async function ConsentimientoMiembroPage() {
           <ul className="list-disc list-inside space-y-1 ml-2 mb-2">
             <li>Gestión pastoral y comunicación interna de la congregación.</li>
             <li>Coordinación de ministerios y actividades de la iglesia.</li>
+            <li>Registro de su asistencia a cultos y actividades y de sus turnos de servicio, y control de los bienes de la iglesia que se le prestan.</li>
             <li>Registro histórico eclesiástico de los miembros.</li>
             <li>Atención de emergencias (mediante su contacto de emergencia).</li>
           </ul>
           <p className="mb-2">
-            Sus datos serán almacenados de forma segura en nuestra plataforma digital interna, con acceso restringido exclusivamente al equipo pastoral autorizado. <strong>No serán cedidos, vendidos ni compartidos con terceros</strong>, salvo obligación legal.
+            Sus datos serán almacenados de forma segura en nuestra plataforma digital interna, con acceso restringido exclusivamente al equipo pastoral y administrativo autorizado. <strong>No serán cedidos, vendidos ni compartidos con terceros</strong>, salvo obligación legal y el caso de WhatsApp que se indica al final de este párrafo. La plataforma usa proveedores tecnológicos que guardan y procesan los datos sólo por encargo de la iglesia, con servidores en Estados Unidos. Si el equipo le escribe por WhatsApp (por ejemplo, para saludarlo en su cumpleaños o en el aniversario de su bautismo), su número y ese mensaje pasan por WhatsApp (Meta Platforms), que los trata según sus propios términos y no por encargo de la iglesia.
           </p>
           <p>
             <strong>Período de retención:</strong> Mientras permanezca como miembro activo. Tras su baja, sus datos se conservarán por 5 años por razones de registro histórico eclesiástico, luego serán eliminados o anonimizados.
@@ -103,7 +98,7 @@ export default async function ConsentimientoMiembroPage() {
             <div className="flex items-start gap-3 mb-4">
               <div className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-slate-500 print:border-slate-700" />
               <p>
-                <strong>Autorizo</strong> a {s.nombre} a registrar, almacenar y tratar mis datos personales (nombre, RUT, teléfono, correo, dirección, fecha de nacimiento, fecha de bautismo y contacto de emergencia) para los fines indicados en este formulario, en conformidad con el artículo 13 letra a) de la Ley N° 21.719.
+                <strong>Autorizo</strong> a {s.nombre} a registrar, almacenar y tratar mis datos personales (nombre, RUT, teléfono, correo, dirección, fecha de nacimiento, fecha de ingreso a la iglesia, fecha de bautismo y contacto de emergencia) y los registros de mi participación en la iglesia (asistencia a cultos y actividades, turnos de servicio y préstamos de bienes) para los fines indicados en este formulario (art. 4 de la Ley N° 19.628; desde el 15 de octubre de 2027, art. 12 de su texto reformado por la Ley N° 21.719).
               </p>
             </div>
           </div>
@@ -113,11 +108,17 @@ export default async function ConsentimientoMiembroPage() {
         <section className="mb-6">
           <h2 className="font-bold text-slate-800 uppercase text-xs tracking-widest mb-3">
             IV. Consentimiento específico para datos sensibles
-            <span className="ml-2 normal-case text-red-600">(Art. 16 Ley 21.719)</span>
+            <span className="ml-2 normal-case text-red-600">(art. 10 Ley N° 19.628; desde el 15-10-2027, art. 16 del texto reformado)</span>
           </h2>
           <div className="border-2 border-red-200 rounded-lg p-4 bg-red-50 print:bg-transparent">
             <p className="text-xs text-red-700 font-semibold mb-3">
               Los siguientes datos son considerados sensibles por la ley y requieren su consentimiento expreso y específico:
+            </p>
+            <p className="text-xs text-slate-600 mb-3">
+              Su calidad de miembro de la iglesia, su fecha de bautismo y los registros de su asistencia y de sus turnos de servicio revelan sus creencias religiosas, que la ley considera datos sensibles (art. 2 letra g) de la Ley N° 19.628); al firmar este formulario, usted autoriza su tratamiento para los fines indicados en la sección II.
+            </p>
+            <p className="text-xs text-slate-600 mb-3">
+              Como miembro de una iglesia, el art. 16 letra b) del texto reformado podría permitirnos tratar algunos de sus datos sin pedirle autorización; aun así, se la pedimos expresamente, sobre todo para los datos de salud, que el art. 16 bis protege de forma especial.
             </p>
             <div className="flex items-start gap-3 mb-3">
               <div className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-red-500" />
@@ -159,12 +160,13 @@ export default async function ConsentimientoMiembroPage() {
               <div className="border-b border-slate-400 h-6" />
             </div>
           </div>
+          <p className="mt-3 text-xs text-slate-500">Declaro que informé a mi contacto de emergencia que la iglesia guardará su nombre, su teléfono y su parentesco conmigo sólo para avisarle ante una emergencia.</p>
         </section>
 
         {/* Derechos */}
         <section className="mb-6 bg-slate-50 border border-slate-200 rounded-lg p-4 print:bg-transparent">
           <h2 className="font-bold text-slate-800 uppercase text-xs tracking-widest mb-2">VI. Sus derechos</h2>
-          <p className="mb-2">En conformidad con la Ley N° 21.719, usted tiene derecho a:</p>
+          <p className="mb-2">Según la Ley N° 19.628 y su reforma por la Ley N° 21.719, usted tiene derecho a:</p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-1">
             {[
               ["Acceso", "Conocer qué datos tenemos sobre usted"],
@@ -190,7 +192,7 @@ export default async function ConsentimientoMiembroPage() {
           <h2 className="font-bold text-slate-800 uppercase text-xs tracking-widest mb-4">VII. Declaración y firma</h2>
           <div className="border border-slate-300 rounded-lg p-4 mb-6">
             <p className="text-xs leading-relaxed">
-              Declaro que he leído y comprendido la información proporcionada en este formulario. Entiendo que puedo retirar mi consentimiento en cualquier momento escribiendo a {s.correo}, sin que ello afecte la licitud del tratamiento basado en el consentimiento previo a su retirada.
+              Declaro que he leído y comprendido la información proporcionada en este formulario. Entiendo que puedo retirar mi consentimiento en cualquier momento escribiendo a {s.correo}, sin que ello afecte la licitud del tratamiento basado en el consentimiento previo a su retirada. Si el titular es menor de edad, este formulario lo firma también su padre, madre o representante legal, en el espacio indicado más abajo, con su nombre y RUT.
             </p>
           </div>
 
@@ -205,6 +207,14 @@ export default async function ConsentimientoMiembroPage() {
               <div className="border-b border-slate-400 mt-10 mb-2" />
               <p className="text-xs text-slate-500">Fecha</p>
               <p className="mt-3 text-xs text-slate-400">____ / ____ / ________</p>
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-8">
+            <div>
+              <div className="border-b border-slate-400 mt-10 mb-2" />
+              <p className="text-xs text-slate-500">Firma del padre, madre o representante legal (sólo si el titular es menor de edad)</p>
+              <div className="mt-3 border-b border-slate-300 h-5 mb-1" />
+              <p className="text-xs text-slate-400">Nombre completo y RUT</p>
             </div>
           </div>
         </section>
@@ -235,7 +245,7 @@ export default async function ConsentimientoMiembroPage() {
             {s.nombre} · {IGLESIA.personaJuridica} · {s.correo}
           </p>
           <p className="text-xs text-slate-400 mt-0.5">
-            Formulario habilitado en cumplimiento de la Ley N° 21.719, en vigor desde el 1 de diciembre de 2026.
+            Formulario preparado según la Ley N° 19.628 sobre protección de la vida privada (vigente), y su reforma por la Ley N° 21.719, que entra en vigencia el 15 de octubre de 2027 (Ley N° 21.855).
           </p>
         </div>
       </div>

@@ -2,19 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-/** ID de sesión (anónimo) por pestaña. */
-function sessionId(): string {
-  let id = sessionStorage.getItem("mieles.sid");
-  if (!id) {
-    id =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    sessionStorage.setItem("mieles.sid", id);
-  }
-  return id;
-}
+import { guardarSesion, leerSesion, sessionId } from "./track";
 
 function device(): string {
   return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -53,28 +41,37 @@ function enviar(body: Record<string, unknown>, beacon = false) {
  * auto-referencias al abrir enlaces internos en pestañas nuevas). En las vistas
  * siguientes de la sesión no se reenvía origen → las fuentes se cuentan por
  * sesión (la fila de entrada) en el RPC.
+ *
+ * Nunca lanza: se evalúa antes de enviar la vista, fuera de un try, y un error
+ * aquí rompería la página entera.
  */
+let entradaMemoria = false;
 function atribucionInicial(): Record<string, string | null> {
-  if (sessionStorage.getItem("mieles.entry")) return {};
-  sessionStorage.setItem("mieles.entry", "1");
+  try {
+    if (entradaMemoria || leerSesion("mieles.entry")) return {};
+    entradaMemoria = true;
+    guardarSesion("mieles.entry", "1");
 
-  const params = new URLSearchParams(window.location.search);
-  let referrer: string | null = document.referrer || null;
-  if (referrer) {
-    try {
-      if (new URL(referrer).hostname === window.location.hostname) {
-        referrer = null; // propio dominio → no es una fuente externa
+    const params = new URLSearchParams(window.location.search);
+    let referrer: string | null = document.referrer || null;
+    if (referrer) {
+      try {
+        if (new URL(referrer).hostname === window.location.hostname) {
+          referrer = null; // propio dominio → no es una fuente externa
+        }
+      } catch {
+        referrer = null;
       }
-    } catch {
-      referrer = null;
     }
+    return {
+      referrer,
+      utm_source: params.get("utm_source") || null,
+      utm_medium: params.get("utm_medium") || null,
+      utm_campaign: params.get("utm_campaign") || null,
+    };
+  } catch {
+    return {};
   }
-  return {
-    referrer,
-    utm_source: params.get("utm_source") || null,
-    utm_medium: params.get("utm_medium") || null,
-    utm_campaign: params.get("utm_campaign") || null,
-  };
 }
 
 /**

@@ -1,3 +1,14 @@
+-- ⚠️ OBSOLETO EN PRODUCCIÓN (dic 2026): este script crea una política
+--    permisiva (cualquier usuario con sesión, de cualquier rol y aunque esté
+--    inactivo, puede leer, crear, editar y borrar los servicios y sus
+--    encargados) y al final agrega 8 filas que se DUPLICAN cada vez que se
+--    corre. Sus permisos fueron reemplazados por security-hardening-rls.sql y
+--    reparacion-2026-12.sql. NO lo vuelvas a correr en la base actual.
+--    Sólo sirve para una instalación desde cero y ANTES de
+--    security-hardening-rls.sql. Si ya lo corriste por error, vuelve a correr
+--    security-hardening-rls.sql (reparacion-2026-12.sql no borra esa política)
+--    y borra a mano las filas repetidas. Ver supabase/README.md.
+
 -- ===================================================================
 --  Centro Cristiano Mieles · Tabla SERVICIOS_SEMANALES
 --  Matriz de coordinación de actividades de la iglesia (uso interno del

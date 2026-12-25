@@ -478,7 +478,7 @@ export default async function NosotrosPage() {
                 style={{ border: 0, minHeight: "360px" }}
                 allowFullScreen
                 loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
+                referrerPolicy="strict-origin-when-cross-origin"
               />
             </div>
           </Reveal>

@@ -51,10 +51,20 @@ const nextConfig: NextConfig = {
       {
         // Content-Security-Policy: restringe qué recursos puede cargar el browser.
         //   script-src: sólo scripts del mismo origen + inline (necesario para Next.js
-        //     App Router) + Vercel Analytics
-        //   img-src:    self + Cloudinary + Unsplash + miniaturas de YouTube
-        //   frame-src:  sólo embeds de YouTube
-        //   connect-src: API routes propias + Supabase
+        //     App Router). En producción Vercel Analytics y Speed Insights se sirven
+        //     desde el mismo origen (/_vercel/...); va.vercel-scripts.com sólo lo
+        //     usan en desarrollo (script.debug.js).
+        //   img-src:    self + Cloudinary + Unsplash (fotos de /departamento-visitas)
+        //     + miniaturas de YouTube
+        //   font-src:   self (next/font/google descarga Geist al compilar y la
+        //     sirve desde el propio sitio)
+        //   frame-src:  embeds de YouTube (modo nocookie) + Google Maps: el mapa
+        //     de /nosotros (www.google.com/maps/embed) y la vista previa del
+        //     evento en el panel (maps.google.com/maps?output=embed, que
+        //     redirige a www.google.com/maps; CSP revisa también el destino).
+        //   connect-src: API routes propias + Supabase (login y panel) + subida
+        //     directa de imágenes a Cloudinary desde Multimedia del panel
+        //     (api.cloudinary.com, upload preset sin firma)
         //   object-src / base-uri: bloqueados (previene clickjacking y redirecciones)
         key: "Content-Security-Policy",
         value: [
@@ -63,8 +73,8 @@ const nextConfig: NextConfig = {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://i.ytimg.com https://img.youtube.com",
           "font-src 'self'",
-          "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
-          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com",
+          "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://maps.google.com",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://va.vercel-scripts.com",
           "object-src 'none'",
           "base-uri 'self'",
           "frame-ancestors 'none'",

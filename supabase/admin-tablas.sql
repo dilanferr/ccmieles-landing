@@ -1,3 +1,13 @@
+-- ⚠️ OBSOLETO EN PRODUCCIÓN (dic 2026): este script crea políticas permisivas
+--    (cualquier usuario con sesión, de cualquier rol y aunque esté inactivo,
+--    puede crear, editar y borrar noticias y eventos, y leer y actualizar
+--    TODAS las peticiones de oración). Sus permisos fueron reemplazados por
+--    security-hardening-rls.sql. NO lo vuelvas a correr en la base actual.
+--    Tampoco hace falta en una instalación desde cero: security-hardening-rls.sql
+--    activa RLS y crea todas las políticas de estas tablas.
+--    Si ya lo corriste por error, vuelve a correr security-hardening-rls.sql.
+--    Ver supabase/README.md.
+
 -- ===================================================================
 --  Centro Cristiano Mieles · Políticas RLS para las tablas EXISTENTES
 --  (no crea tablas; ajusta los permisos para el panel y el sitio)

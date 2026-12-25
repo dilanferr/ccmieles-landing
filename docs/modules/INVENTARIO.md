@@ -67,14 +67,17 @@ Instrumentos, Audio/Video, Mobiliario, Cocina, Aseo/Mantención, Otros).
 
 ### Rol `logistica`
 
-Rol dedicado a la gestión de bienes. Su alcance en `AdminShell` (`ACCESO_EXTRA`):
+Rol dedicado a la gestión de bienes. Su alcance en
+`_components/permisos-panel.ts` (`ACCESO_EXTRA`):
 
 | Accede | No accede |
 |---|---|
 | Dashboard · Turnos · Servicios · **Inventario** | Finanzas · Fichas · Peticiones · Usuarios · Auditoría |
 
 `admin` y `pastor` mantienen acceso total. El rol se integró en: tipo `Rol`,
-check de `perfiles`, `UsuariosModule` (badge teal), `usuarios-actions`,
+check de `perfiles`, `permisos-panel.ts` (nombre visible «Logística» en
+`ETIQUETA_ROL`; Usuarios y Roles describe su acceso con `resumenAcceso`, que
+sale de `puedeVer`), `UsuariosModule` (badge teal), `usuarios-actions`,
 `directorio_miembros()` y `ROLES_SUBIDA` de `/api/cloudinary` (para subir fotos).
 
 ### Políticas RLS

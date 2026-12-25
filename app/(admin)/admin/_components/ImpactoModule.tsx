@@ -12,10 +12,13 @@ import {
   ChurchIcon,
 } from "@/app/components/icons";
 import type { Icon } from "@/app/components/icons";
+import { fechaHoraCorta, valorPropio } from "./analitica-estado";
 
 type Data = {
   sinTabla?: boolean;
   sinDatos?: boolean;
+  ultimaVisita?: string | null;
+  detalle?: string;
   days: number;
   resumen: {
     alcanzadas: number;
@@ -46,9 +49,16 @@ type Data = {
   recomendaciones: string[];
 };
 
-const nf = (n: number) => n.toLocaleString("es-CL");
+// /api/impacto ya entrega números finitos (ver cuenta() en
+// analitica-estado.ts); igual, un valor que no lo sea se muestra "—", nunca
+// "NaN", "null" o "undefined".
+const nf = (n: unknown) =>
+  typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("es-CL") : "—";
+/** Ancho de una barra en %, entre 0 y 100 (0 si el dato no es un número). */
+const ancho = (n: number, max: number) =>
+  `${Number.isFinite(n / max) ? Math.min(100, Math.max(0, (n / max) * 100)) : 0}%`;
 function fmtTiempo(ms: number) {
-  if (!ms) return "—";
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
   const s = Math.round(ms / 1000);
   return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
 }
@@ -63,6 +73,7 @@ const NIVEL_COLOR: Record<string, string> = {
 export default function ImpactoModule() {
   const [days, setDays] = useState(30);
   const [d, setD] = useState<Data | null>(null);
+  const [falla, setFalla] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -70,10 +81,20 @@ export default function ImpactoModule() {
     (async () => {
       try {
         const r = await fetch(`/api/impacto?days=${days}`, { cache: "no-store" });
-        const json = await r.json();
-        if (vivo) setD(json);
+        const json = await r.json().catch(() => null);
+        if (!vivo) return;
+        if (!r.ok || !json || json.error) {
+          setD(null);
+          setFalla(json?.detalle ?? json?.error ?? `HTTP ${r.status}`);
+        } else {
+          setD(json);
+          setFalla(null);
+        }
       } catch {
-        if (vivo) setD(null);
+        if (vivo) {
+          setD(null);
+          setFalla("No se pudo conectar con el servidor.");
+        }
       } finally {
         if (vivo) setLoading(false);
       }
@@ -109,6 +130,29 @@ export default function ImpactoModule() {
     />
   );
 
+  if (falla) {
+    return (
+      <div>
+        {header}
+        <Card className="flex flex-col items-center py-16 text-center">
+          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-red-50 text-red-600 dark:bg-slate-800 dark:text-red-300">
+            <HeartIcon className="h-8 w-8" />
+          </span>
+          <h3 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">
+            No se pudo calcular el impacto
+          </h3>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            La consulta de estadísticas devolvió un error. Si se repite,
+            comparte este detalle con soporte:
+          </p>
+          <code className="mt-4 max-w-full break-all rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {falla}
+          </code>
+        </Card>
+      </div>
+    );
+  }
+
   if (loading || !d) {
     return (
       <div>
@@ -118,9 +162,9 @@ export default function ImpactoModule() {
     );
   }
 
-  // Solo bloqueamos cuando las tablas NO existen (42P01). Si existen pero
-  // están vacías (sinDatos), renderizamos el panel completo con los KPIs en 0
-  // y un aviso amable de "Recolectando datos".
+  // Sólo se bloquea cuando falta una tabla o la función de estadísticas. Si
+  // existen pero no hay visitas en el período (sinDatos), se muestra el panel
+  // completo en 0 con un aviso.
   if (d.sinTabla) {
     return (
       <div>
@@ -130,12 +174,18 @@ export default function ImpactoModule() {
             <HeartIcon className="h-8 w-8" />
           </span>
           <h3 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">
-            Activa el tracking
+            Falta configurar la analítica
           </h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            Crea las tablas page_views y page_events en Supabase. Desde ese
-            momento se registra el comportamiento real de los visitantes.
+            No se encontraron en la base de datos las tablas de visitas o la
+            función de estadísticas. Avisa a soporte para que ejecute la
+            configuración de analítica.
           </p>
+          {d.detalle && (
+            <code className="mt-4 max-w-full break-all rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              {d.detalle}
+            </code>
+          )}
         </Card>
       </div>
     );
@@ -161,7 +211,8 @@ export default function ImpactoModule() {
     <div>
       {header}
 
-      {/* Aviso: tablas creadas pero aún sin registros */}
+      {/* Aviso: 0 visitas en el período. La fecha de la última visita
+          distingue "no hubo tráfico" de "el registro no funciona". */}
       {d.sinDatos && (
         <Card className="mb-6 flex items-center gap-4 border-blue-200 bg-linear-to-br from-blue-50 to-sky-50 dark:border-slate-700 dark:from-slate-800 dark:to-slate-800/60">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-blue-600 shadow-sm dark:bg-slate-900 dark:text-blue-300">
@@ -169,12 +220,14 @@ export default function ImpactoModule() {
           </span>
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              Recolectando datos…
+              {d.ultimaVisita
+                ? "Sin visitas en este período"
+                : "Aún no se registra ninguna visita"}
             </p>
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              El tracking está activo y aún no hay visitas en este período.
-              ¡Comparte el enlace de la iglesia y el impacto empezará a
-              reflejarse aquí!
+              {d.ultimaVisita
+                ? `La última visita registrada fue el ${fechaHoraCorta(d.ultimaVisita)}. ¡Comparte el enlace de la iglesia y el impacto empezará a reflejarse aquí!`
+                : "Si el sitio ya está recibiendo visitas, el registro no está funcionando: avisa a soporte."}
             </p>
           </div>
         </Card>
@@ -201,7 +254,7 @@ export default function ImpactoModule() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
                 Índice de impacto digital
               </p>
-              <p className={`text-2xl font-bold ${NIVEL_COLOR[d.indice.nivel] ?? ""}`}>
+              <p className={`text-2xl font-bold ${valorPropio(NIVEL_COLOR, d.indice.nivel) ?? ""}`}>
                 {d.indice.nivel}
               </p>
               {d.indice.deltaVisitas != null && (
@@ -223,13 +276,13 @@ export default function ImpactoModule() {
             ¿Cómo se calcula?
           </summary>
           <ul className="mt-3 space-y-2">
-            {d.indice.factores.map((f) => (
-              <li key={f.label} className="flex items-center gap-3 text-xs">
+            {d.indice.factores.map((f, i) => (
+              <li key={i} className="flex items-center gap-3 text-xs">
                 <span className="w-44 shrink-0 text-slate-500 dark:text-slate-400">
                   {f.label} · {Math.round(f.peso * 100)}%
                 </span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div className="h-full rounded-full bg-blue-500" style={{ width: `${f.n * 100}%` }} />
+                  <div className="h-full rounded-full bg-blue-500" style={{ width: ancho(f.n, 1) }} />
                 </div>
                 <span className="w-10 text-right text-slate-400">{nf(f.valor)}</span>
               </li>
@@ -262,11 +315,11 @@ export default function ImpactoModule() {
           Tendencia de visitas
         </h3>
         <div className="mt-6 flex h-40 items-end gap-1.5">
-          {d.serie.map((x) => (
-            <div key={x.key} className="flex h-full flex-1 flex-col justify-end" title={`${x.label}: ${nf(x.n)}`}>
+          {d.serie.map((x, i) => (
+            <div key={i} className="flex h-full flex-1 flex-col justify-end" title={`${x.label}: ${nf(x.n)}`}>
               <div
                 className="w-full rounded-t bg-linear-to-t from-blue-600 to-sky-400"
-                style={{ height: `${(x.n / maxSerie) * 100}%`, minHeight: x.n ? "4px" : "1px" }}
+                style={{ height: ancho(x.n, maxSerie), minHeight: x.n ? "4px" : "1px" }}
               />
             </div>
           ))}
@@ -303,15 +356,15 @@ export default function ImpactoModule() {
           Origen del tráfico
         </h3>
         <ul className="mt-4 space-y-2.5">
-          {d.fuentes.map((f) => (
-            <li key={f.fuente} className="flex items-center gap-3 text-sm">
+          {d.fuentes.map((f, i) => (
+            <li key={i} className="flex items-center gap-3 text-sm">
               <span className="w-24 shrink-0 truncate font-medium text-slate-700 dark:text-slate-300">
                 {f.fuente}
               </span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-blue-500" style={{ width: `${f.pct}%` }} />
+                <div className="h-full rounded-full bg-blue-500" style={{ width: ancho(f.pct, 100) }} />
               </div>
-              <span className="w-10 shrink-0 text-right text-slate-400">{f.pct}%</span>
+              <span className="w-10 shrink-0 text-right text-slate-400">{nf(f.pct)}%</span>
             </li>
           ))}
         </ul>
@@ -329,15 +382,15 @@ export default function ImpactoModule() {
               return <p className="mt-4 text-sm text-slate-400">Aún sin datos.</p>;
             return (
               <ul className="mt-4 space-y-2.5">
-                {d.dispositivos.map((x) => (
-                  <li key={x.device} className="flex items-center gap-3 text-sm">
+                {d.dispositivos.map((x, i) => (
+                  <li key={i} className="flex items-center gap-3 text-sm">
                     <span className="w-24 shrink-0 font-medium text-slate-700 dark:text-slate-300">
                       {x.device}
                     </span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                       <div
                         className="h-full rounded-full bg-blue-500"
-                        style={{ width: `${Math.round((x.n / total) * 100)}%` }}
+                        style={{ width: ancho(x.n, total) }}
                       />
                     </div>
                     <span className="w-10 shrink-0 text-right text-slate-400">
@@ -376,16 +429,16 @@ export default function ImpactoModule() {
 function Ranking({ items, max }: { items: { label: string; n: number }[]; max: number }) {
   return (
     <ul className="mt-4 space-y-3">
-      {items.map((it) => (
-        <li key={it.label}>
+      {items.map((it, i) => (
+        <li key={i}>
           <div className="flex items-center justify-between text-sm">
             <span className="truncate font-medium text-slate-700 dark:text-slate-300">
               {it.label}
             </span>
-            <span className="text-slate-400">{it.n.toLocaleString("es-CL")}</span>
+            <span className="text-slate-400">{nf(it.n)}</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-            <div className="h-full rounded-full bg-linear-to-r from-blue-600 to-sky-500" style={{ width: `${(it.n / max) * 100}%` }} />
+            <div className="h-full rounded-full bg-linear-to-r from-blue-600 to-sky-500" style={{ width: ancho(it.n, max) }} />
           </div>
         </li>
       ))}

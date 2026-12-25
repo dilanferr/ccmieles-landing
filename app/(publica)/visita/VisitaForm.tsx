@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 type Estado = "idle" | "enviando" | "ok" | "error";
 
@@ -13,7 +14,12 @@ const CUANDO = [
 
 export default function VisitaForm() {
   const [estado, setEstado] = useState<Estado>("idle");
-  const tRef = useRef<number>(Date.now());
+  // Marca de tiempo de montaje (en el cliente) para el chequeo anti-bot, igual
+  // que PrayerForm: Date.now() durante el render no es puro (react-hooks/purity).
+  const tRef = useRef(0);
+  useEffect(() => {
+    tRef.current = Date.now();
+  }, []);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,7 +35,14 @@ export default function VisitaForm() {
           cuando: fd.get("cuando"),
           mensaje: fd.get("mensaje"),
           website: fd.get("website"), // honeypot
+          // Anti-bot: cuánto estuvo abierto el formulario, medido en este
+          // navegador (el servidor no compara relojes distintos). `t` se
+          // sigue enviando por compatibilidad. performance.now() cuenta desde
+          // que se empezó a cargar la página y es monótono: incluye lo escrito
+          // antes de que cargara el JavaScript, y un ajuste del reloj hacia
+          // atrás no puede dar un dt chico o negativo.
           t: tRef.current,
+          dt: Math.max(Date.now() - tRef.current, Math.round(performance.now())),
         }),
       });
       const data = await res.json();
@@ -55,8 +68,15 @@ export default function VisitaForm() {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-5">
-      {/* Honeypot oculto */}
+    <form
+      // POST: si alguien envía antes de que cargue el JavaScript, el nombre y
+      // el teléfono no quedan en la URL (historial, logs, Referer).
+      method="post"
+      onSubmit={enviar}
+      className="space-y-5"
+    >
+      {/* Honeypot oculto. Los maxLength de los campos son los topes de
+          /api/visita: así el servidor nunca corta nada en silencio. */}
       <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -120,8 +140,12 @@ export default function VisitaForm() {
           rows={3}
           maxLength={500}
           placeholder="¿Algo que quieras contarnos o preguntarnos? (opcional)"
+          aria-describedby="mensaje-ayuda"
           className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         />
+        <p id="mensaje-ayuda" className="mt-1.5 text-xs text-slate-500">
+          Por favor, no incluyas datos de salud ni otros datos sensibles.
+        </p>
       </div>
 
       {estado === "error" && (
@@ -129,6 +153,24 @@ export default function VisitaForm() {
           Hubo un problema al enviar. Por favor intenta nuevamente.
         </p>
       )}
+
+      <p className="text-center text-xs text-slate-500">
+        Al enviar, autorizas al equipo pastoral de Centro Cristiano Mieles a usar estos
+        datos (incluido lo que compartas en el mensaje) sólo para contactarte por tu
+        visita. Más detalles en nuestra{" "}
+        {/* Pestaña nueva: navegar aquí desmontaría el formulario y se
+            perdería lo escrito. */}
+        <Link
+          href="/politica-de-privacidad"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 transition-colors hover:text-blue-700"
+        >
+          Política de privacidad
+          <span className="sr-only"> (se abre en una pestaña nueva)</span>
+        </Link>
+        .
+      </p>
 
       <button
         type="submit"
@@ -138,7 +180,7 @@ export default function VisitaForm() {
         {estado === "enviando" ? "Enviando…" : "Quiero visitar la iglesia →"}
       </button>
 
-      <p className="text-center text-xs text-slate-400">
+      <p className="text-center text-xs text-slate-500">
         Tu información es privada y solo la verá el equipo pastoral.
       </p>
     </form>

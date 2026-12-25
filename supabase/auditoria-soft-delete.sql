@@ -1,3 +1,13 @@
+-- ⚠️ OBSOLETO EN PRODUCCIÓN (dic 2026): volver a correrlo recrea la política
+--    "audit_insert" (cualquier usuario con sesión, de cualquier rol y aunque
+--    esté inactivo, puede escribir filas falsas en la bitácora, con cualquier
+--    fecha) y deja directorio_miembros() sin el rol logística. Lo reemplazaron
+--    audit-triggers.sql (la bitácora la escriben sólo los triggers) e
+--    inventario-bienes.sql (versión actual del directorio). NO lo vuelvas a
+--    correr en la base actual. Sólo sirve para una instalación desde cero y
+--    ANTES de audit-triggers.sql e inventario-bienes.sql. Si ya lo corriste
+--    por error, vuelve a correr esos dos. Ver supabase/README.md.
+
 -- ===================================================================
 --  Centro Cristiano Mieles · Auditoría + Soft-Delete
 --  1) Tabla audit_log (bitácora de acciones sensibles).

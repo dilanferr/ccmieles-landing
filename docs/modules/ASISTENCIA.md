@@ -60,7 +60,9 @@ PDF compartida.
 ## 2. Seguridad y RBAC
 
 Registran asistencia: **`admin`, `pastor`, `lider`, `secretaria`** (roles
-existentes, **sin rol nuevo**). Acceso en `AdminShell`:
+existentes, **sin rol nuevo**). Acceso en `_components/permisos-panel.ts`
+(lo usan el menú de `AdminShell`, el Dashboard y la descripción de cada rol
+en Usuarios y Roles):
 `ACCESO_EXTRA.asistencia = ["lider", "secretaria"]` + acceso total de
 admin/pastor.
 

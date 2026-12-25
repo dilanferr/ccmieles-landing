@@ -81,7 +81,7 @@ Tras varias iteraciones de construcción de módulos (RBAC, Turnos, Tesorería, 
 - `supabase/auditoria-soft-delete.sql` — tabla `audit_log` + soft-delete (`eliminado_at`) + `directorio_miembros()`.
 - `supabase/security-hardening-rls.sql` — RLS por rol (H1/H3).
 - `supabase/audit-triggers.sql` — `fn_audit_log_trigger()` + triggers (M8).
-- `supabase/optimizar-impacto-rpc.sql` — `fn_get_impacto_stats()` + índices (M7).
+- `supabase/optimizar-impacto-rpc.sql` — `fn_get_impacto_stats()` + índices (M7). *(Dic 2026: reemplazado por `supabase/reparacion-2026-12.sql` y eliminado, porque su control de rol dejaba pasar a visitantes sin sesión: `mi_rol()` es NULL para ellos.)*
 
 *(Groundwork previo: `rbac-roles.sql`, `rbac-rol-intercesion.sql`, `turnos-servidores.sql`, tablas de dominio.)*
 

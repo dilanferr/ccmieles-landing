@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getDb } from "./db";
 import { Button, EstadoVacio, ModuleHeader, Input } from "./ui";
 import { CheckIcon, SearchIcon, UsersIcon, DownloadIcon } from "@/app/components/icons";
+import { textoCsv } from "@/src/utils/csv";
 
 type Visita = {
   id: string | number;
@@ -15,29 +16,56 @@ type Visita = {
   atendido: boolean;
 };
 
-const CUANDO_LABEL: Record<string, string> = {
-  "proximo-miercoles": "Miércoles",
-  "proximo-viernes": "Viernes",
-  "proximo-domingo": "Domingo",
-  "cualquier-dia": "Cualquier día",
-};
+// Map y no un objeto literal: la anon key es pública y alguien puede insertar
+// directo en la tabla un `cuando` como "__proto__" o "constructor". Con un
+// objeto, CUANDO_LABEL["__proto__"] devolvía un objeto, React lanzaba al
+// renderizarlo y todo el panel caía a la página de error.
+const CUANDO_LABEL: ReadonlyMap<string, string> = new Map([
+  ["proximo-miercoles", "Miércoles"],
+  ["proximo-viernes", "Viernes"],
+  ["proximo-domingo", "Domingo"],
+  ["cualquier-dia", "Cualquier día"],
+]);
 
+/** Etiqueta legible de `cuando`; un valor desconocido se muestra tal cual. */
+const etiquetaCuando = (c: string): string => CUANDO_LABEL.get(c) ?? c;
+
+/** Texto de la BD, o null. Nunca un objeto ni un número como hijo de React. */
+const textoBd = (v: unknown): string | null => (v == null ? null : String(v));
+
+/**
+ * Fila tal como llega de la BD, con cada texto forzado a string: el esquema de
+ * producción puede no coincidir con supabase/*.sql y una fila insertada directo
+ * con la anon key no pasó por /api/visita.
+ */
+function aVisita(f: Record<string, unknown>): Visita {
+  return {
+    id: typeof f.id === "number" ? f.id : String(f.id ?? ""),
+    created_at: String(f.created_at ?? ""),
+    nombre: textoBd(f.nombre) ?? "",
+    telefono: textoBd(f.telefono) ?? "",
+    cuando: textoBd(f.cuando),
+    mensaje: textoBd(f.mensaje),
+    atendido: f.atendido === true,
+  };
+}
+
+/**
+ * Descarga el CSV. Cada celda pasa por celdaCsv (src/utils/csv.ts): un nombre
+ * como «=HYPERLINK(…)» no se ejecuta como fórmula y un teléfono «+56 9 …» no
+ * se ve como #ERROR!.
+ */
 function exportarCSV(rows: Visita[]) {
   const head = ["Nombre", "Teléfono", "Cuándo", "Mensaje", "Estado", "Fecha"];
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const body = rows.map((v) =>
-    [
-      v.nombre,
-      v.telefono,
-      v.cuando ? CUANDO_LABEL[v.cuando] ?? v.cuando : "",
-      v.mensaje ?? "",
-      v.atendido ? "Contactado" : "Pendiente",
-      new Date(v.created_at).toLocaleDateString("es-CL"),
-    ]
-      .map(esc)
-      .join(","),
-  );
-  const csv = ["﻿" + head.join(","), ...body].join("\n");
+  const body = rows.map((v) => [
+    v.nombre,
+    v.telefono,
+    v.cuando ? etiquetaCuando(v.cuando) : "",
+    v.mensaje ?? "",
+    v.atendido ? "Contactado" : "Pendiente",
+    new Date(v.created_at).toLocaleDateString("es-CL"),
+  ]);
+  const csv = textoCsv(head, body);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -51,6 +79,9 @@ export default function VisitasModule() {
   const supabase = getDb();
   const [lista, setLista] = useState<Visita[]>([]);
   const [loading, setLoading] = useState(true);
+  // Error de lectura: se muestra tal cual. Antes una tabla inexistente se veía
+  // como "Aún no hay registros de visitas" y el formulario fallaba sin aviso.
+  const [falla, setFalla] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState<Visita["id"] | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<"todas" | "pendientes" | "contactadas">("todas");
@@ -64,7 +95,8 @@ export default function VisitasModule() {
         .order("atendido", { ascending: true })
         .order("created_at", { ascending: false });
       if (!vivo) return;
-      if (!error && data) setLista(data as Visita[]);
+      if (error) setFalla(`${error.code || "?"}: ${error.message || "sin detalle"}`);
+      else if (data) setLista((data as Record<string, unknown>[]).map(aVisita));
       setLoading(false);
     })();
     return () => { vivo = false; };
@@ -154,6 +186,16 @@ export default function VisitasModule() {
 
       {loading ? (
         <EstadoVacio loading>Cargando visitas…</EstadoVacio>
+      ) : falla ? (
+        <EstadoVacio>
+          <p className="max-w-md px-4">
+            No se pudieron leer las solicitudes de visita. Si se repite,
+            comparte este detalle con soporte:
+          </p>
+          <code className="mx-4 max-w-full break-all rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {falla}
+          </code>
+        </EstadoVacio>
       ) : filtradas.length === 0 ? (
         <EstadoVacio>
           {lista.length === 0
@@ -190,7 +232,7 @@ export default function VisitasModule() {
                   )}
                   {v.cuando && (
                     <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:bg-slate-800 dark:text-blue-300">
-                      {CUANDO_LABEL[v.cuando] ?? v.cuando}
+                      {etiquetaCuando(v.cuando)}
                     </span>
                   )}
                 </div>

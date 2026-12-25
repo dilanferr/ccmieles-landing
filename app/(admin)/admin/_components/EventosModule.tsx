@@ -331,7 +331,7 @@ export default function EventosModule() {
                   title="Vista previa de la ubicación del evento"
                   src={preview}
                   loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   className="h-56 w-full rounded-xl border border-slate-200 dark:border-slate-700"
                 />
               ) : (

@@ -53,85 +53,78 @@ import ConsolidacionModule from "./ConsolidacionModule";
 import CuidadoModule from "./CuidadoModule";
 import VisitasModule from "./VisitasModule";
 import { getDb } from "./db";
+// RBAC — control de acceso por rol: las reglas (admin/pastor ven todo; el
+// resto, las pestañas de ACCESO_EXTRA) viven en permisos-panel.ts, que
+// también usa el Dashboard para sus atajos. Los nombres de las pestañas
+// también están allí (ETIQUETA_PESTANA): Usuarios y Roles los usa para
+// describir el acceso de cada rol.
+import { ETIQUETA_PESTANA, puedeVer } from "./permisos-panel";
 
 type NavItem = { id: TabId; label: string; Icon: Icon; soon?: boolean };
 
-/* ============ RBAC — control de acceso por rol ============
-   admin/pastor ven TODO. El resto solo las pestañas listadas aquí. */
-const ROLES_TOTALES: Rol[] = ["admin", "pastor"];
-const ACCESO_EXTRA: Partial<Record<TabId, Rol[]>> = {
-  dashboard: ["tesorero", "lider", "secretaria", "intercesion", "logistica"],
-  servicios: ["lider", "secretaria", "logistica"],
-  turnos: ["lider", "logistica"],
-  asistencia: ["lider", "secretaria"],
-  inventario: ["logistica"],
-  miembros: ["secretaria"],
-  consolidacion: ["lider", "secretaria"],
-  cuidado: ["secretaria"],
-  finanzas: ["tesorero"],
-  peticiones: ["intercesion"],
-};
-function puedeVer(rol: Rol, id: TabId): boolean {
-  return ROLES_TOTALES.includes(rol) || (ACCESO_EXTRA[id]?.includes(rol) ?? false);
-}
-
-const NAV: { group: string; items: NavItem[] }[] = [
+// El nombre de cada ítem sale de ETIQUETA_PESTANA (ver más abajo).
+const NAV_BASE: { group: string; items: Omit<NavItem, "label">[] }[] = [
   {
     group: "General",
     items: [
-      { id: "impacto", label: "Impacto del Ministerio", Icon: HeartIcon },
-      { id: "dashboard", label: "Dashboard", Icon: GridIcon },
-      { id: "analiticas", label: "Analíticas", Icon: ChartIcon },
+      { id: "impacto", Icon: HeartIcon },
+      { id: "dashboard", Icon: GridIcon },
+      { id: "analiticas", Icon: ChartIcon },
     ],
   },
   {
     group: "Contenido",
     items: [
-      { id: "noticias", label: "Noticias / Blog", Icon: MegaphoneIcon },
-      { id: "clasificados", label: "Comunidad", Icon: UsersIcon },
+      { id: "noticias", Icon: MegaphoneIcon },
+      { id: "clasificados", Icon: UsersIcon },
     ],
   },
   {
     group: "Gestión",
     items: [
-      { id: "eventos", label: "Eventos y Cultos", Icon: CalendarIcon },
-      { id: "servicios", label: "Servicios semanales", Icon: GridIcon },
-      { id: "turnos", label: "Turnos y Servidores", Icon: UsersIcon },
-      { id: "asistencia", label: "Asistencia y Check-in", Icon: UserCheckIcon },
-      { id: "inventario", label: "Inventario y Bienes", Icon: BoxIcon },
-      { id: "peticiones", label: "Peticiones", Icon: PrayingHands },
-      { id: "visitas", label: "Quiero visitar", Icon: HeartIcon },
+      { id: "eventos", Icon: CalendarIcon },
+      { id: "servicios", Icon: GridIcon },
+      { id: "turnos", Icon: UsersIcon },
+      { id: "asistencia", Icon: UserCheckIcon },
+      { id: "inventario", Icon: BoxIcon },
+      { id: "peticiones", Icon: PrayingHands },
+      { id: "visitas", Icon: HeartIcon },
     ],
   },
   {
     group: "Pastoral",
     items: [
-      { id: "miembros", label: "Fichas de Miembros", Icon: IdCardIcon },
-      { id: "consolidacion", label: "Consolidación", Icon: SparkIcon },
-      { id: "cuidado", label: "Cuidado Pastoral", Icon: HeartIcon },
+      { id: "miembros", Icon: IdCardIcon },
+      { id: "consolidacion", Icon: SparkIcon },
+      { id: "cuidado", Icon: HeartIcon },
     ],
   },
   {
     group: "Tesorería",
-    items: [{ id: "finanzas", label: "Finanzas", Icon: WalletIcon }],
+    items: [{ id: "finanzas", Icon: WalletIcon }],
   },
   {
     group: "Plataforma",
     items: [
-      { id: "multimedia", label: "Multimedia", Icon: ImageIcon },
-      { id: "seo", label: "SEO", Icon: SearchIcon },
-      { id: "config", label: "Configuración", Icon: CogIcon },
+      { id: "multimedia", Icon: ImageIcon },
+      { id: "seo", Icon: SearchIcon },
+      { id: "config", Icon: CogIcon },
     ],
   },
   {
     group: "Administración",
     items: [
-      { id: "usuarios", label: "Usuarios y Roles", Icon: LockIcon },
-      { id: "auditoria", label: "Auditoría", Icon: BookIcon },
-      { id: "papelera", label: "Papelera", Icon: TrashIcon },
+      { id: "usuarios", Icon: LockIcon },
+      { id: "auditoria", Icon: BookIcon },
+      { id: "papelera", Icon: TrashIcon },
     ],
   },
 ];
+
+const NAV: { group: string; items: NavItem[] }[] = NAV_BASE.map((g) => ({
+  ...g,
+  items: g.items.map((it) => ({ ...it, label: ETIQUETA_PESTANA[it.id] })),
+}));
 
 const TODOS = NAV.flatMap((g) => g.items);
 
@@ -327,7 +320,7 @@ export function AdminShell({
             ))}
           </nav>
 
-          {/* Centro Legal (Ley 21.719) */}
+          {/* Centro Legal (Ley 19.628 y su reforma, Ley 21.719) */}
           <Link
             href="/admin/legal"
             className="flex items-center gap-2 border-t border-slate-800 px-4 py-2.5 text-xs text-slate-500 transition-colors hover:text-slate-200"

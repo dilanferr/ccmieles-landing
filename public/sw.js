@@ -1,6 +1,6 @@
 // Service Worker — CCMieles
 // Cache-first para assets estáticos, network-first para navegación.
-const CACHE = "ccmieles-v1";
+const CACHE = "ccmieles-v2";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE = [
@@ -45,8 +45,12 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request)
         .then((r) => {
-          const clone = r.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, clone));
+          // Sólo páginas sanas: un 500 o una redirección cacheados romperían
+          // el modo sin conexión.
+          if (r.ok && !r.redirected) {
+            const copia = r.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copia));
+          }
           return r;
         })
         .catch(() =>
@@ -65,7 +69,12 @@ self.addEventListener("fetch", (e) => {
         (cached) =>
           cached ||
           fetch(e.request).then((r) => {
-            caches.open(CACHE).then((c) => c.put(e.request, r.clone()));
+            // clone() ANTES de devolver r: si se clona después, el navegador
+            // ya puede estar leyendo el cuerpo ("body already used").
+            if (r.ok) {
+              const copia = r.clone();
+              caches.open(CACHE).then((c) => c.put(e.request, copia));
+            }
             return r;
           })
       )

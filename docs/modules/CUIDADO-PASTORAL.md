@@ -111,7 +111,8 @@ alinea **exactamente con su RLS**:
 |---|:---:|:---:|:---:|:---:|:---:|
 | Ver Cuidado Pastoral | ✅ | ✅ | ✅ | ❌ | ❌ |
 
-- Acceso en `AdminShell`: grupo *Pastoral*, `ACCESO_EXTRA.cuidado =
+- Acceso en `_components/permisos-panel.ts` (menú: grupo *Pastoral* de
+  `AdminShell`): `ACCESO_EXTRA.cuidado =
   ["secretaria"]` + acceso total de admin/pastor. **`lider` no accede**, porque
   la RLS de `miembros_iglesia` (`mi_rol() in ('admin','pastor','secretaria')`)
   no le permite leer las fichas: el módulo simplemente no le sirve.
@@ -139,7 +140,7 @@ mes) y las etiquetas de proximidad. Corren en el CI en cada push/PR.
 | Lógica pura (fechas) | `app/(admin)/admin/_components/cuidado-pastoral.ts` |
 | UI | `app/(admin)/admin/_components/CuidadoModule.tsx` |
 | Integración | `app/(admin)/admin/_components/wa.ts` (plantillas/enlace), `MiembrosModule.tsx` (campo + badges), `miembros-actions.ts` |
-| Navegación / RBAC | `app/(admin)/admin/_components/AdminShell.tsx`, `types.ts` |
+| Navegación / RBAC | `app/(admin)/admin/_components/AdminShell.tsx` (menú), `permisos-panel.ts` (RBAC), `types.ts` |
 | Tests | `tests/unit/cuidado-pastoral.test.ts` |
 
 > **[COMUNICACIONES]** El motor `wa.ts` (`normalizarTelefono`, `construirWaLink`,

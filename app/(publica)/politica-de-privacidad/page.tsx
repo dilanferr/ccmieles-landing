@@ -6,17 +6,16 @@ import { IGLESIA } from "@/app/data/iglesia";
 export const metadata: Metadata = {
   title: "Política de Privacidad — Centro Cristiano Mieles",
   description:
-    "Información sobre cómo el sitio web de Centro Cristiano Mieles registra datos técnicos de navegación de forma anónima.",
+    "Cómo el sitio web de Centro Cristiano Mieles trata los datos de navegación y los que envías en sus formularios.",
   robots: { index: true, follow: true },
 };
 
+// Se cambia a mano cada vez que cambia el contenido de la política (no la
+// fecha del día, que haría parecer que cambió en cada visita).
+const ULTIMA_ACTUALIZACION = "13 de diciembre de 2026";
+
 export default async function PoliticaPrivacidadPage() {
   const s = await getSettings();
-  const hoy = new Date().toLocaleDateString("es-CL", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-20 lg:px-8">
@@ -29,7 +28,7 @@ export default async function PoliticaPrivacidadPage() {
           Política de Privacidad
         </h1>
         <p className="mt-3 text-sm text-slate-500">
-          Última actualización: {hoy}
+          Última actualización: {ULTIMA_ACTUALIZACION}
         </p>
       </div>
 
@@ -55,17 +54,21 @@ export default async function PoliticaPrivacidadPage() {
           <h2 className="mb-3 text-xl text-slate-900">2. Datos que recopilamos</h2>
           <p className="text-slate-600 leading-relaxed">
             Este sitio utiliza un sistema de analítica propio y de primera parte. Cuando
-            visitas una página, registramos de forma <strong>anónima</strong>:
+            visitas una página, registramos lo siguiente, <strong>sin identificarte</strong>:
           </p>
           <ul className="mt-3 space-y-1 text-slate-600">
             <li>La ruta de la página visitada (ej. <code>/eventos</code>)</li>
             <li>Tipo de dispositivo: móvil o computador de escritorio</li>
-            <li>País y ciudad aproximada (derivados de tu proveedor de internet, sin GPS)</li>
-            <li>Un identificador de sesión aleatorio y temporal que se elimina al cerrar el navegador</li>
+            <li>País y ciudad aproximados, que calcula Cloudflare (o Vercel) a partir de tu dirección IP (sin GPS; la IP no la guardamos)</li>
+            <li>El sitio desde el que llegaste, sólo su dominio (por ejemplo, google.com o facebook.com; nunca la dirección completa de la página), y los parámetros de campaña del enlace (UTM)</li>
+            <li>Cuánto tiempo permaneces en cada página y algunas acciones: abrir «Cómo llegar», ver un evento o agregarlo a tu calendario, abrir su galería de fotos, reproducir un testimonio, compartir una página o tocar nuestras redes sociales o nuestro correo</li>
+            <li>Un identificador de sesión aleatorio y temporal, que se borra al cerrar la pestaña</li>
           </ul>
           <p className="mt-3 text-slate-600 leading-relaxed">
-            Este identificador de sesión es un código generado al azar; <strong>no contiene
-            ni puede vincularse a ningún dato personal</strong> tuyo.
+            Este identificador es un código aleatorio que <strong>no contiene datos
+            tuyos</strong>; no lo usamos para identificarte ni lo cruzamos con los datos
+            que envías en formularios. Estos registros se conservan 12 meses y luego se
+            eliminan automáticamente.
           </p>
         </section>
 
@@ -74,7 +77,11 @@ export default async function PoliticaPrivacidadPage() {
           <ul className="space-y-1 text-slate-600">
             <li>No guardamos tu dirección IP</li>
             <li>No usamos cookies de seguimiento</li>
-            <li>No usamos Google Analytics ni plataformas de terceros para rastreo</li>
+            <li>
+              No usamos Google Analytics ni plataformas publicitarias de rastreo. Para medir
+              visitas en forma agregada y el rendimiento técnico del sitio usamos Vercel Web
+              Analytics y Speed Insights, del servicio que aloja el sitio, que no usan cookies
+            </li>
             <li>No recopilamos nombre, correo electrónico ni ningún dato de identificación personal, salvo que tú nos lo entregues voluntariamente (ej. formulario de contacto)</li>
           </ul>
         </section>
@@ -82,60 +89,172 @@ export default async function PoliticaPrivacidadPage() {
         <section className="mb-10">
           <h2 className="mb-3 text-xl text-slate-900">4. Finalidad del registro</h2>
           <p className="text-slate-600 leading-relaxed">
-            Los datos técnicos anónimos se usan exclusivamente para conocer qué secciones
-            del sitio son más visitadas, con el único objetivo de mejorar el contenido y la
-            experiencia de navegación para la comunidad. No se comercializan, ni se
-            comparten con terceros.
+            Los datos técnicos de navegación se usan exclusivamente para conocer qué
+            secciones del sitio son más visitadas, con el único objetivo de mejorar el
+            contenido y la experiencia de navegación para la comunidad. No se comercializan
+            ni se comparten con terceros, salvo los proveedores que operan el sitio por
+            encargo nuestro (sección 6, donde también indicamos los servicios externos
+            que cargan algunas páginas).
           </p>
         </section>
 
         <section className="mb-10">
           <h2 className="mb-3 text-xl text-slate-900">5. Formularios y contacto voluntario</h2>
           <p className="text-slate-600 leading-relaxed">
-            Si utilizas el formulario de oración, petición u otro formulario de contacto,
-            los datos que ingreses (nombre, mensaje) se guardan en nuestra base de datos
+            Si utilizas el formulario de oración, petición, &quot;Quiero visitar&quot; u otro
+            formulario de contacto, los datos que ingreses (por ejemplo, nombre, teléfono o
+            mensaje) se guardan en nuestra base de datos
             segura y son usados únicamente para responder tu consulta o dar seguimiento
-            pastoral. No se comparten con terceros ni se usan para publicidad.
+            pastoral. No se venden ni se usan para publicidad, y sólo los reciben los
+            proveedores de la sección 6, que los procesan por encargo nuestro, y WhatsApp
+            si te escribimos por ese medio (ver «Peticiones de oración» más abajo).
+          </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            <strong>Peticiones de oración.</strong> Tu petición sólo la lee el equipo
+            pastoral. Si marcas la casilla «Me gustaría que me contacten…», también
+            guardamos el WhatsApp o celular y/o el correo que nos dejes (al menos uno),
+            sólo para contactarte y acompañarte en esa petición (si nos dejas tu número,
+            podemos escribirte por WhatsApp, servicio de Meta que trata ese contacto según
+            sus propios términos); si no la marcas, no
+            guardamos ningún dato de contacto. Cada petición nueva se avisa por correo
+            electrónico al equipo pastoral, con su contenido y, si lo dejaste, tu
+            contacto: ese correo lo envía Resend (sección 6) y su asunto no incluye datos
+            personales.
+          </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Además, las peticiones de oración se cuentan en forma agregada (total y por
+            motivo, sin nombres) para estadísticas internas del ministerio.
+          </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            <strong>«Quiero visitar».</strong> Guardamos tu nombre, tu teléfono, el día
+            que prefieres y, si lo escribes, tu mensaje, sólo para contactarte por tu
+            visita. El mensaje es opcional: te pedimos no incluir datos de salud ni otros
+            datos sensibles.
           </p>
         </section>
 
         <section className="mb-10">
-          <h2 className="mb-3 text-xl text-slate-900">6. Cookies</h2>
+          <h2 className="mb-3 text-xl text-slate-900">6. Proveedores que operan el sitio</h2>
+          <p className="text-slate-600 leading-relaxed">
+            Para funcionar, el sitio se apoya en proveedores que tratan datos por encargo
+            nuestro:
+          </p>
+          <ul className="mt-3 space-y-1 text-slate-600">
+            <li>
+              <strong>Cloudflare</strong>: protege el sitio y lo entrega más rápido (proxy y
+              red de distribución). Todo el tráfico pasa por sus servidores: recibe tu
+              dirección IP y lo que envías en los formularios, y nos indica tu país y
+              ciudad aproximados.
+            </li>
+            <li>
+              <strong>Vercel</strong>: aloja el sitio y mide visitas y rendimiento en forma
+              agregada (Web Analytics y Speed Insights), sin cookies.
+            </li>
+            <li>
+              <strong>Supabase</strong>: base de datos donde se guardan los registros de
+              navegación y lo que envías en los formularios.
+            </li>
+            <li>
+              <strong>Resend</strong>: envía al equipo pastoral el aviso por correo de cada
+              petición de oración nueva (con su contenido y, si lo dejaste, tu contacto).
+            </li>
+            <li>
+              <strong>Cloudinary</strong>: guarda y entrega las imágenes del sitio (el logo y
+              las fotos de eventos, noticias, testimonios y de nuestro equipo). Tu navegador
+              las descarga directamente desde sus servidores, por lo que recibe tu
+              dirección IP.
+            </li>
+          </ul>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Estas empresas operan en Estados Unidos, por lo que tus datos pueden
+            transferirse a ese país. Esas transferencias se ampararán en el acuerdo de
+            tratamiento de datos que ofrece cada proveedor, una vez aceptado; estamos
+            completando esa aceptación.
+          </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Algunas páginas cargan contenido de servicios que no actúan por encargo
+            nuestro: los videos de testimonios y entrevistas están alojados en YouTube
+            (Google), algunas fotos de la página «Visita a Hogares» vienen de Unsplash y
+            la página «Nosotros» muestra un mapa de Google Maps (Google) con la ubicación
+            del templo. Al abrir esas páginas, tu navegador descarga desde sus servidores
+            las miniaturas o el reproductor de YouTube (en su modo de privacidad
+            mejorada), esas fotos y el mapa, por lo que esos servicios reciben tu
+            dirección IP y la tratan según sus propias políticas de privacidad.
+          </p>
+        </section>
+
+        <section className="mb-10">
+          <h2 className="mb-3 text-xl text-slate-900">7. Cookies</h2>
           <p className="text-slate-600 leading-relaxed">
             Este sitio <strong>no utiliza cookies</strong> de rastreo ni publicidad. El
-            identificador de sesión anónimo se almacena en la memoria temporal del
-            navegador (<code>sessionStorage</code>) y se elimina automáticamente al cerrar
-            la pestaña; no es una cookie.
+            identificador de sesión se almacena en la memoria temporal del navegador
+            (<code>sessionStorage</code>) y se elimina automáticamente al cerrar la
+            pestaña; no es una cookie.
           </p>
         </section>
 
         <section className="mb-10">
-          <h2 className="mb-3 text-xl text-slate-900">7. Base legal (Ley 21.719)</h2>
+          <h2 className="mb-3 text-xl text-slate-900">8. Base legal</h2>
           <p className="text-slate-600 leading-relaxed">
-            Este sitio opera en conformidad con la Ley N° 21.719 de Protección de Datos
-            Personales de Chile. El registro de datos técnicos anónimos se realiza al
-            amparo del interés legítimo de mejorar el servicio, sin que se traten datos
-            personales que requieran consentimiento expreso. Los datos entregados
-            voluntariamente en formularios se tratan con tu consentimiento y con el único
-            propósito declarado en cada formulario.
+            Hoy rige la Ley N° 19.628 sobre protección de la vida privada. Su reforma por la
+            Ley N° 21.719 entra en vigencia el 15 de octubre de 2027 (Ley N° 21.855); desde
+            entonces aplicaremos el texto reformado.
+          </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Los datos de navegación son seudónimos (no guardamos tu IP ni datos que te
+            identifiquen) y los usamos sólo para estadísticas internas del sitio; con la
+            reforma, este registro se basa en nuestro interés legítimo en mejorar el sitio
+            (art. 13 letra d) del texto reformado). Los datos que entregas en formularios
+            los tratamos con tu consentimiento y sólo para el propósito declarado en cada
+            formulario. Los datos sensibles (por ejemplo, de salud o que revelen tus
+            creencias religiosas) sólo los tratamos con la autorización que te pide cada
+            formulario, junto al botón de envío:
+          </p>
+          <ul className="mt-3 space-y-1 text-slate-600">
+            <li>
+              <strong>Peticiones de oración:</strong> te pedimos autorizar que el equipo
+              pastoral reciba y lea tu petición, incluidos los datos de salud o de fe que
+              compartas, para orar por ti (art. 10 de la Ley N° 19.628).
+            </li>
+            <li>
+              <strong>«Quiero visitar»:</strong> el mensaje es opcional y, como indica el
+              formulario, te pedimos no incluir datos de salud ni otros datos sensibles.
+              Si igual los compartes, sólo los usaremos para contactarte por tu visita.
+            </li>
+          </ul>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Desde el 15 de octubre de 2027, el texto reformado exige tu consentimiento
+            expreso para tratar datos sensibles (art. 16) y fija reglas más estrictas para
+            los datos de salud (art. 16 bis). Puedes retirar tu consentimiento cuando
+            quieras, escribiéndonos (sección 9); el retiro no tiene efecto retroactivo.
           </p>
         </section>
 
         <section className="mb-10">
-          <h2 className="mb-3 text-xl text-slate-900">8. Tus derechos</h2>
+          <h2 className="mb-3 text-xl text-slate-900">9. Tus derechos</h2>
           <p className="text-slate-600 leading-relaxed">
-            Tienes derecho a solicitar acceso, rectificación o eliminación de cualquier
-            dato personal que hayas entregado voluntariamente. Para ejercer estos derechos,
-            escríbenos a{" "}
+            Tienes derecho a solicitar acceso, rectificación o eliminación de tus datos
+            personales (por ejemplo, los que nos enviaste en un formulario, o una foto o
+            un testimonio tuyo publicado en el sitio), y a retirar tu
+            consentimiento (por ejemplo, para que dejemos de contactarte). Para ejercer
+            estos derechos, escríbenos a{" "}
             <a href={`mailto:${s.correo}`} className="text-blue-700">
               {s.correo}
             </a>
             .
           </p>
+          <p className="mt-3 text-slate-600 leading-relaxed">
+            Hoy, según la Ley N° 19.628, si no nos pronunciamos dentro de 2 días hábiles o
+            rechazamos tu solicitud, puedes recurrir al juez de letras en lo civil (art. 16).
+            Desde el 15 de octubre de 2027, cuando entra en vigencia la reforma, podrás
+            reclamar ante la Agencia de Protección de Datos Personales si no respondemos a
+            tiempo o rechazamos tu solicitud, y se suman otros derechos, como la
+            portabilidad de tus datos.
+          </p>
         </section>
 
         <section className="mb-10">
-          <h2 className="mb-3 text-xl text-slate-900">9. Cambios a esta política</h2>
+          <h2 className="mb-3 text-xl text-slate-900">10. Cambios a esta política</h2>
           <p className="text-slate-600 leading-relaxed">
             Podemos actualizar esta política ocasionalmente. La fecha de última
             actualización siempre aparecerá al inicio de esta página. Te recomendamos
