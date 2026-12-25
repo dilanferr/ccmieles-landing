@@ -109,11 +109,15 @@ drop policy if exists "peticiones_update_rol" on public.peticiones_oracion;
 -- `leido` vacío (NULL), que no cuenta entre las pendientes del panel ni de
 -- Impacto. /api/peticion siempre envía `leido: false`; si un envío directo
 -- no lo trae, vale su valor por defecto (y pasa sólo si ése es false).
--- peticiones-contacto.sql la vuelve a crear con esta MISMA definición.
+-- peticiones-contacto.sql y cerrar-politicas-abiertas.sql la vuelven a crear
+-- con esta MISMA definición.
 create policy "peticiones_insert_publico" on public.peticiones_oracion
   for insert with check (leido is false);
 
 -- SOLO admin/pastor/intercesion pueden LEER las peticiones.
+-- cerrar-politicas-abiertas.sql vuelve a crear esta política y la siguiente
+-- con la MISMA definición, y borra cualquier otra de la tabla: si cambias los
+-- roles, cámbialos en los dos (lo vigila tests/unit/politicas-abiertas.test.ts).
 create policy "peticiones_lectura_rol" on public.peticiones_oracion
   for select to authenticated
   using (public.mi_rol() in ('admin', 'pastor', 'intercesion'));

@@ -174,6 +174,18 @@ https://www.ccmieles.cl/eventos?utm_source=whatsapp&utm_medium=grupo&utm_campaig
 > (contacto opcional de las peticiones de oración, ver
 > [`PETICIONES.md`](../modules/PETICIONES.md)).
 >
+> **24-12-2026:** la versión actual ya se corrió en producción: todo como se
+> esperaba salvo la fila 16, que encontró cinco políticas creadas a mano
+> (entre ellas `site_settings.ss_write`, que dejaba cambiar la configuración
+> del sitio sin mirar el rol). Las cierra `supabase/cerrar-politicas-abiertas.sql`,
+> que se corre antes de `peticiones-contacto.sql`. Ese mismo día se corrieron
+> los dos, y la fila 10 de `peticiones-contacto.sql` salió ❌: otra política
+> creada a mano dejaba leer las peticiones a cualquier cuenta con sesión. La
+> fila 16 no la ve porque su condición no es literalmente `true`. La cerró la
+> versión actual de `cerrar-politicas-abiertas.sql`, corrida el 25-12-2026;
+> después, la fila 10 de `peticiones-contacto.sql` salió ✅ (ver
+> [`supabase/README.md`](../../supabase/README.md), «Pendientes»).
+>
 > ⚠️ **Nunca agregues la columna `referrer` a mano ni corras sólo una parte del
 > script:** con la función antigua, en cuanto exista la columna, cualquiera sin
 > sesión podría leer las estadísticas de las peticiones de oración. Si el panel
@@ -233,13 +245,18 @@ https://www.ccmieles.cl/eventos?utm_source=whatsapp&utm_medium=grupo&utm_campaig
   por el registro abierto aparecería aquí como `lider`.
 - **Fila 16** (Permisos abiertos que no deberían existir): sólo revisa, no
   cambia nada. ✅ si las únicas políticas abiertas a cualquiera son la
-  lectura pública de noticias, eventos y clasificados. Si
-  `peticiones_insert_publico` sigue en su versión anterior, el ✅ lo
-  agrega: se cierra volviendo a correr `security-hardening-rls.sql` o
-  corriendo `peticiones-contacto.sql` (abajo). ⚠️ lista las políticas
-  abiertas (o las de `audit_log` distintas de `audit_read`) que dejó un
-  script antiguo vuelto a correr: ciérralas como dice `supabase/README.md`
-  («Nunca en la base actual»).
+  lectura pública de noticias, eventos, clasificados y la configuración del
+  sitio. Si `peticiones_insert_publico` sigue en su versión anterior, el ✅
+  lo agrega: se cierra volviendo a correr `security-hardening-rls.sql` o
+  corriendo `peticiones-contacto.sql` (abajo) o
+  `cerrar-politicas-abiertas.sql`. ⚠️ lista las políticas abiertas (o las de
+  `audit_log` distintas de `audit_read`) que dejó un script antiguo vuelto a
+  correr o que se crearon a mano: ciérralas como dice `supabase/README.md`
+  («Nunca en la base actual»). Las cinco que salieron en producción el
+  24-12-2026 las cierra `cerrar-politicas-abiertas.sql`. Sólo ve las
+  condiciones que son literalmente `true`: las que dejan pasar a cualquier
+  cuenta con sesión sin mirar el rol (como `auth.role() = 'authenticated'`)
+  las busca la fila 9 de `cerrar-politicas-abiertas.sql`.
 - **Fila 17** ("Quiero visitar": un envío directo sólo llena las columnas
   del formulario): ✅ OK (rechazado). Con la llave pública sólo se pueden
   enviar `nombre`, `telefono`, `cuando`, `mensaje` y `atendido`, no el `id`

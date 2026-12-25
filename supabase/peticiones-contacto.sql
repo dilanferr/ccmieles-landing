@@ -157,6 +157,26 @@ grant insert (nombre, apellido, motivo, descripcion, leido,
 -- `leido: false`; si un envío directo no lo trae, vale su valor por defecto
 -- (y pasa sólo si ése es false). La misma definición que en
 -- security-hardening-rls.sql (la canónica): volver a correr ése no la abre.
+-- Las políticas de INSERT se suman (OR): otra con `true`, como «Permitir a
+-- cualquiera enviar peticiones de oración» (creada a mano en producción),
+-- dejaría pasar todo lo que ésta rechaza. Se borran todas menos la oficial
+-- (lo mismo hace cerrar-politicas-abiertas.sql).
+do $$
+declare
+  p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'peticiones_oracion'
+      and cmd = 'INSERT'
+      and policyname <> 'peticiones_insert_publico'
+  loop
+    execute format('drop policy %I on public.peticiones_oracion', p.policyname);
+  end loop;
+end $$;
+
 drop policy if exists "peticiones_insert_publico" on public.peticiones_oracion;
 create policy "peticiones_insert_publico" on public.peticiones_oracion
   for insert with check (leido is false);

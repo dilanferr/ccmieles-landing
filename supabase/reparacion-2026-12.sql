@@ -54,8 +54,10 @@
 --  Resultado esperado: las filas 1 a 11 como la primera vez, de la 12 a la
 --  14 en ✅, la 15 en ℹ️ (sólo informa) y de la 16 a la 19 en ✅. La 16 sólo
 --  revisa (no cambia nada): si sale ⚠️, lista políticas abiertas a
---  cualquiera que dejó un script antiguo vuelto a correr; ciérralas como
---  dice supabase/README.md («Nunca en la base actual»).
+--  cualquiera que dejó un script antiguo vuelto a correr o que se crearon a
+--  mano; ciérralas como dice supabase/README.md («Nunca en la base actual»).
+--  (24-dic: en producción salieron cinco creadas a mano; las cierra
+--  cerrar-politicas-abiertas.sql.)
 --
 --  ⚠️ Si en vez de la tabla aparece un error que empieza con «REPARACIÓN
 --     DETENIDA», no se aplicó nada (tampoco lo de la analítica): la tabla
@@ -994,12 +996,21 @@ begin
 
   -- Sólo lee (pg_policies). Una política permisiva `using (true)` deja pasar
   -- a cualquiera aunque exista otra estricta en la misma tabla (se suman con
-  -- OR). Aparecen cuando se vuelve a correr un script antiguo; este script no
-  -- las borra: supabase/README.md («Nunca en la base actual») dice con qué
-  -- script se cierra cada una. Las únicas esperadas son la lectura pública
-  -- del sitio y, mientras no se corra security-hardening-rls.sql (su versión
-  -- actual) o peticiones-contacto.sql, la versión anterior del envío del
-  -- formulario de oración: cualquiera de los dos la cierra.
+  -- OR). Aparecen cuando se vuelve a correr un script antiguo o cuando se
+  -- crean a mano (Studio); este script no las borra: supabase/README.md
+  -- («Nunca en la base actual») dice con qué script se cierra cada una. Las
+  -- únicas esperadas son la lectura pública del sitio (noticias, eventos,
+  -- clasificados y la configuración del sitio, ésta de
+  -- cerrar-politicas-abiertas.sql) y, mientras no se corra
+  -- security-hardening-rls.sql (su versión actual), peticiones-contacto.sql
+  -- o cerrar-politicas-abiertas.sql, la versión anterior del envío del
+  -- formulario de oración: cualquiera de los tres la cierra. La misma lista
+  -- está en la prueba 6 de cerrar-politicas-abiertas.sql (lo vigila
+  -- tests/unit/politicas-abiertas.test.ts). Sólo ve las condiciones que son
+  -- literalmente `true`: las que dejan pasar a cualquier cuenta con sesión
+  -- sin mirar el rol (p. ej. `auth.role() = 'authenticated'`) las busca la
+  -- prueba 9 de cerrar-politicas-abiertas.sql (24-dic: una así dejaba leer
+  -- las peticiones de oración y esta fila no la vio).
   prueba := '16. Permisos abiertos que no deberían existir';
   begin
     v_otros := null;
@@ -1016,6 +1027,7 @@ begin
         ('noticias', 'noticias_select_publico'),
         ('eventos', 'eventos_select_publico'),
         ('clasificados', 'clasificados_select_publico'),
+        ('site_settings', 'site_settings_select_publico'),
         ('peticiones_oracion', 'peticiones_insert_publico'));
     -- La bitácora: sólo audit_read (audit-triggers.sql). Otra, como la
     -- antigua audit_insert, deja escribir filas falsas.
@@ -1035,16 +1047,16 @@ begin
       and p.with_check = 'true';
     resultado := case
       when v_otros is null and v_falla is null then
-        '✅ OK (sólo la lectura pública de noticias, eventos y clasificados)'
+        '✅ OK (sólo la lectura pública de noticias, eventos, clasificados y la configuración del sitio)'
           || case when v_n > 0
-               then '; peticiones_insert_publico sigue en su versión anterior: la cierra security-hardening-rls.sql o peticiones-contacto.sql'
+               then '; peticiones_insert_publico sigue en su versión anterior: la cierra security-hardening-rls.sql, peticiones-contacto.sql o cerrar-politicas-abiertas.sql'
                else '' end
       else '⚠️ ' || concat_ws('; ',
           'abiertos a cualquiera: ' || v_otros,
           'en la bitácora (sólo debe existir audit_read): ' || v_falla)
-        || '. Se volvió a correr un script antiguo (admin-tablas.sql, servicios-semanales.sql,'
-        || ' miembros-iglesia.sql, transacciones-financieras.sql, auditoria-soft-delete.sql…):'
-        || ' ciérralo como dice'
+        || '. Puede venir de un script antiguo vuelto a correr (admin-tablas.sql,'
+        || ' servicios-semanales.sql, miembros-iglesia.sql, transacciones-financieras.sql,'
+        || ' auditoria-soft-delete.sql…) o de una política creada a mano: ciérralo como dice'
         || ' supabase/README.md («Nunca en la base actual»)'
     end;
   exception when others then

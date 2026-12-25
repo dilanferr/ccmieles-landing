@@ -96,6 +96,7 @@ puede crearse una cuenta.
 | `asistencia-checkin.sql` | VIGENTE | Tablas `eventos_cultos` y `asistencias` + RLS por rol + auditoría. | Sí. |
 | `audit-triggers.sql` | VIGENTE | Bitácora inalterable: amplía `audit_log`, borra la política `audit_insert` y crea `fn_audit_log_trigger()` con sus triggers (tesorería, fichas, perfiles, turnos). | Sí. |
 | `auditoria-soft-delete.sql` | **OBSOLETO/PELIGROSO** | Crea `audit_log`, la columna `eliminado_at` (Papelera) en fichas y tesorería, y la 2.ª versión de `directorio_miembros()`. | **No.** |
+| `cerrar-politicas-abiertas.sql` | VIGENTE | `site_settings` (configuración del sitio): lectura pública y escritura sólo para admin y pastor (crea la tabla si falta). En `peticiones_oracion` deja sólo las tres políticas oficiales (enviar; leer y marcar, sólo admin, pastor e intercesión). Borra las políticas creadas a mano que abrían la configuración y el envío y la lectura de peticiones, y las copias de la lectura pública de eventos y noticias. Trae diagnóstico, que además busca políticas abiertas a cualquier cuenta con sesión y tablas sin RLS. | Sí. Su versión actual se corrió el 25-dic-2026 (ver «Pendientes»). |
 | `clasificados.sql` | **OBSOLETO/PELIGROSO** | Crea `clasificados` con políticas `using (true)`. | **No.** |
 | `consolidacion-riesgo-rpc.sql` | VIGENTE | `fn_consolidacion_riesgo()`: contador de casos en riesgo del menú lateral. | Sí. |
 | `consolidacion-servidores-rpc.sql` | VIGENTE | `fn_servidores()`: usuarios activos para elegir responsable. | Sí. |
@@ -105,10 +106,10 @@ puede crearse una cuenta.
 | `miembros-fecha-bautismo.sql` | HISTÓRICO-SEGURO | Columna `miembros_iglesia.fecha_bautismo`. | Sí. |
 | `miembros-fecha-ingreso.sql` | HISTÓRICO-SEGURO | Columna `miembros_iglesia.fecha_ingreso`. | Sí. |
 | `miembros-iglesia.sql` | **OBSOLETO/PELIGROSO** | Crea `miembros_iglesia` (fichas) con una política `using (true)`. | **No.** |
-| `peticiones-contacto.sql` | VIGENTE · **pendiente** | Contacto opcional en las peticiones de oración. | Sí. Todavía no se corre (ver «Pendientes»). |
+| `peticiones-contacto.sql` | VIGENTE | Contacto opcional en las peticiones de oración. | Sí. Se corrió el 24-dic-2026 y otra vez el 25-dic-2026 (ver «Pendientes»). |
 | `rbac-rol-intercesion.sql` | **OBSOLETO/PELIGROSO** | Agregaba el rol `intercesion` a la lista de roles. | **No.** Tampoco hace falta desde cero. |
 | `rbac-roles.sql` | VIGENTE | `perfiles`, `mi_rol()`, perfil inactivo para cada cuenta nueva, RLS de `perfiles` y RLS por rol de fichas y tesorería. | Sí. Deja el correo de ejemplo tal cual si no vas a cambiar al administrador. |
-| `reparacion-2026-12.sql` | VIGENTE · **pendiente volver a correrlo** | Analítica de visitas, estadísticas de Impacto, «Quiero visitar», servicios sólo para el panel, borrado de analítica antigua, cuentas nuevas inactivas; trae diagnóstico. | Sí (ver «Pendientes»). |
+| `reparacion-2026-12.sql` | VIGENTE | Analítica de visitas, estadísticas de Impacto, «Quiero visitar», servicios sólo para el panel, borrado de analítica antigua, cuentas nuevas inactivas; trae diagnóstico. | Sí. Su versión actual se corrió el 24-dic-2026. |
 | `security-hardening-rls.sql` | VIGENTE | RLS por rol de `noticias`, `eventos`, `clasificados`, `servicios_semanales` y `peticiones_oracion`. | Sí. |
 | `servicios-pauta-roles.sql` | HISTÓRICO-SEGURO | Columnas de la pauta semanal (coordinador, predicador, etc.) en `servicios_semanales`. | Sí. |
 | `servicios-semanales.sql` | **OBSOLETO/PELIGROSO** | Crea `servicios_semanales` con una política `using (true)` y agrega 8 filas de ejemplo. | **No.** |
@@ -151,20 +152,42 @@ order by tablename, policyname;
 
 La fila 16 del diagnóstico de `reparacion-2026-12.sql` («Permisos abiertos que
 no deberían existir») hace estas dos revisiones por ti y sale ⚠️ si encuentra
-algo.
+algo. Sólo ve las condiciones que son literalmente `true`. Una que deja pasar a
+cualquier cuenta con sesión sin mirar el rol, como `auth.role() =
+'authenticated'` o `auth.uid() is not null`, es igual de abierta mientras siga
+el registro abierto, y ningún script de esta carpeta la usa: la busca la fila 9
+de `cerrar-politicas-abiertas.sql`, y su fila 10 busca tablas sin RLS.
 
 Con lo que crean estos scripts, sólo deberían aparecer `noticias_select_publico`,
-`eventos_select_publico` y `clasificados_select_publico` (lectura pública del
-sitio). `peticiones_insert_publico` (envío del formulario de oración) aparece
-sólo mientras siga su versión anterior; `peticiones-contacto.sql` y
-`security-hardening-rls.sql` la dejan como `with check (leido is false)`
-(nadie puede enviar una petición ya marcada como atendida, ni con `leido`
-vacío, que no contaría entre las pendientes). Si aparece `miembros_admin`, `trx_fin_admin`, `servicios_admin`,
+`eventos_select_publico`, `clasificados_select_publico` y
+`site_settings_select_publico` (lectura pública del sitio).
+`peticiones_insert_publico` (envío del formulario de oración) aparece
+sólo mientras siga su versión anterior; `peticiones-contacto.sql`,
+`security-hardening-rls.sql` y `cerrar-politicas-abiertas.sql` la dejan como
+`with check (leido is false)` (nadie puede enviar una petición ya marcada como
+atendida, ni con `leido` vacío, que no contaría entre las pendientes). Si
+aparece `miembros_admin`, `trx_fin_admin`, `servicios_admin`,
 `noticias_admin`, `eventos_admin`, `clasificados_admin`,
 `peticiones_admin_lectura`, `peticiones_admin_gestion` o alguna
 `*_lectura_publica`, se volvió a correr un script obsoleto: ciérralo con la
 tabla de arriba. Si aparece otra que no está en esta lista, averigua de dónde
 viene antes de tocarla.
+
+Políticas creadas a mano (Studio o SQL sueltos, no están en esta carpeta). El
+24-dic-2026 la fila 16 encontró cinco en producción y la fila 10 de
+`peticiones-contacto.sql` delató una más. Las cerró
+`cerrar-politicas-abiertas.sql` (24 y 25-dic-2026):
+
+| Política | Qué abría |
+|---|---|
+| `site_settings.ss_write` | Escribir la configuración del sitio (nombre, contacto, redes y SEO) sin mirar el rol. |
+| `site_settings.ss_select` | Lectura pública de la configuración: se reemplaza por `site_settings_select_publico`, que hace lo mismo. |
+| `peticiones_oracion` «Permitir a cualquiera enviar peticiones de oración» | Enviar una petición ya marcada como leída (anulaba `peticiones_insert_publico`). |
+| `peticiones_oracion` «SOLO el administrador puede ver las peticiones» (`using (auth.role() = 'authenticated')`: pese al nombre, sólo pide tener sesión) | Leer todas las peticiones de oración, con su contacto, con cualquier cuenta, incluso una recién creada con el registro abierto. |
+| `eventos` «Permitir lectura pública de eventos» y `noticias` «Permitir lectura pública de noticias» | Nada nuevo: copias de la lectura pública oficial. |
+
+Si vuelven a aparecer (o salen otras en `site_settings` o
+`peticiones_oracion`), vuelve a correr `cerrar-politicas-abiertas.sql`.
 
 Y en la bitácora sólo debe existir la política `audit_read`:
 
@@ -257,6 +280,7 @@ cuatro primeros dejan políticas `using (true)` que recién cierran los pasos 5 
 | 19 | `consolidacion-riesgo-rpc.sql` | |
 | 20 | `reparacion-2026-12.sql` | Revisa su diagnóstico. |
 | 21 | `peticiones-contacto.sql` | Revisa su diagnóstico. |
+| 22 | `cerrar-politicas-abiertas.sql` | Crea `site_settings` (configuración del sitio) con sus permisos y deja sólo las políticas oficiales de `peticiones_oracion`. Revisa su diagnóstico. |
 
 No se corren: `admin-tablas.sql` (todo lo que hacía lo hace el paso 6) ni
 `rbac-rol-intercesion.sql` (el paso 14 ya incluye `intercesion`). Al terminar,
@@ -264,27 +288,33 @@ corre las consultas de «Cómo revisar que no quedó nada abierto».
 
 ## Pendientes (diciembre 2026)
 
-- **Correr `peticiones-contacto.sql`** (nuevo; todavía no se ha corrido en
-  producción). Agrega a las peticiones de oración un contacto opcional: si la
-  persona marca «Me gustaría que me contacten para orar conmigo o
-  acompañarme», su WhatsApp y/o correo. Las reglas quedan en la propia tabla
-  (contacto sólo con consentimiento, formato, y largo máximo de cada campo al
-  enviar: las peticiones antiguas más largas se siguen pudiendo marcar), un
-  envío directo no puede llegar ya marcado como atendido ni con `leido` vacío
-  y sólo puede llenar las columnas del formulario (ver «Formularios
-  públicos»), y el equipo del panel sólo puede cambiar si una petición está
-  leída. Trae su propio diagnóstico (16 filas: de la 1 a la 14 y la 16 en ✅,
-  la 15 sólo informa; paso a paso en `docs/modules/PETICIONES.md` §6).
-- **Volver a correr `reparacion-2026-12.sql`.** Ya se corrió el 13-dic-2026;
-  correrlo de nuevo aplica lo que se le agregó ese mismo día: cada cuenta nueva
-  nace inactiva hasta que un admin la active; en «Quiero visitar» y en la
-  analítica, un largo máximo por campo y sólo las columnas que envía cada
-  ruta (ya no se puede elegir el `id` ni la fecha); en «Quiero visitar», sólo
-  un «cuándo» de los que ofrece (ver «Formularios públicos»), y filas nuevas
-  en el diagnóstico (12 a 19; la 5 cambió; la 16 avisa si quedó alguna
-  política abierta por un script antiguo). Lo ya aplicado queda igual. Sigue
-  las indicaciones de su encabezado (entre ellas, apagar el registro abierto
-  de Supabase Auth).
+- **Apagar el registro abierto de Supabase Auth** (urgente): Authentication →
+  Sign In / Providers → «Allow new users to sign up» (y «Allow anonymous
+  sign-ins», si estuviera activo). Mientras siga encendido, cualquiera puede
+  crearse una cuenta, y toda política que sólo pida tener sesión queda abierta
+  para esa persona. Lo pide el encabezado de `reparacion-2026-12.sql`.
+- **Hecho el 25-dic-2026: volver a correr `cerrar-politicas-abiertas.sql`.**
+  La primera versión se corrió el 24-dic (6 filas en ✅) y cerró las cinco
+  políticas de la fila 16 (ver la tabla de «Cómo revisar que no quedó nada
+  abierto»), entre ellas `ss_write`, que dejaba cambiar la configuración del
+  sitio sin mirar el rol. Después, la fila 10 de `peticiones-contacto.sql`
+  salió ❌: otra política creada a mano dejaba leer todas las peticiones de
+  oración, con su contacto, a cualquier cuenta con sesión. La versión actual,
+  que deja en `peticiones_oracion` sólo las tres políticas oficiales, se corrió
+  el 25-dic: filas 1 a 8 y 10 en ✅, y la 11 confirmó lo que borró
+  («SOLO el administrador puede ver las peticiones», `auth.role() =
+  'authenticated'`).
+- **Hecho el 24-dic-2026: correr `peticiones-contacto.sql`.** Agrega a las
+  peticiones de oración un contacto opcional (WhatsApp y/o correo, sólo con
+  consentimiento) con sus reglas en la propia tabla (paso a paso en
+  `docs/modules/PETICIONES.md` §6). Filas 1 a 9 y 11 a 14 y 16 en ✅ (la 8 y la
+  11 sin un perfil de intercesión activo para probar) y la 15 en ℹ️; la 10 salió
+  ❌ por la política de lectura que cierra `cerrar-politicas-abiertas.sql`. El
+  25-dic, después de correr ésa, se volvió a correr: todas en ✅ (también la
+  10) y la 15 en ℹ️.
+- **Hecho el 24-dic-2026: volver a correr `reparacion-2026-12.sql`.** Filas 1
+  a 14 y 17 a 19 en ✅ y la 15 en ℹ️; la 16 salió ⚠️ por las cinco políticas
+  que cierra `cerrar-politicas-abiertas.sql`.
 
 Córrelos de a uno y revisa que el diagnóstico de cada uno salga bien antes de
 pasar al siguiente.
