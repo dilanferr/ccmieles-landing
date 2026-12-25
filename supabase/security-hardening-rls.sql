@@ -16,6 +16,11 @@
 --  exists" en producción, donde ya estaba aplicado; ese error no cambia nada.)
 -- ===================================================================
 
+-- cerrar-politicas-abiertas.sql vuelve a crear las dos políticas de
+-- noticias, eventos y clasificados con esta MISMA definición, y borra
+-- cualquier otra de esas tablas: si cambias los roles de una, cámbialos en
+-- los dos scripts (lo vigila tests/unit/politicas-abiertas.test.ts).
+
 -- ------------------------------------------------------------------
 -- NOTICIAS · lectura pública · escritura admin/pastor
 -- ------------------------------------------------------------------

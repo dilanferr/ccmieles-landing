@@ -96,7 +96,7 @@ puede crearse una cuenta.
 | `asistencia-checkin.sql` | VIGENTE | Tablas `eventos_cultos` y `asistencias` + RLS por rol + auditoría. | Sí. |
 | `audit-triggers.sql` | VIGENTE | Bitácora inalterable: amplía `audit_log`, borra la política `audit_insert` y crea `fn_audit_log_trigger()` con sus triggers (tesorería, fichas, perfiles, turnos). | Sí. |
 | `auditoria-soft-delete.sql` | **OBSOLETO/PELIGROSO** | Crea `audit_log`, la columna `eliminado_at` (Papelera) en fichas y tesorería, y la 2.ª versión de `directorio_miembros()`. | **No.** |
-| `cerrar-politicas-abiertas.sql` | VIGENTE | `site_settings` (configuración del sitio): lectura pública y escritura sólo para admin y pastor (crea la tabla si falta). En `peticiones_oracion` deja sólo las tres políticas oficiales (enviar; leer y marcar, sólo admin, pastor e intercesión). Borra las políticas creadas a mano que abrían la configuración y el envío y la lectura de peticiones, y las copias de la lectura pública de eventos y noticias. Trae diagnóstico, que además busca políticas abiertas a cualquier cuenta con sesión y tablas sin RLS. | Sí. Su versión actual se corrió el 25-dic-2026 (ver «Pendientes»). |
+| `cerrar-politicas-abiertas.sql` | VIGENTE | `site_settings` (configuración del sitio): lectura pública y escritura sólo para admin y pastor (crea la tabla si falta). En `peticiones_oracion` deja sólo las tres políticas oficiales (enviar; leer y marcar, sólo admin, pastor e intercesión). En `eventos`, `noticias` y `clasificados`, sólo la lectura pública y la escritura para admin y pastor. En `perfiles`, sólo las dos de `rbac-roles.sql` (nadie edita su propio perfil). Borra toda otra política de esas tablas, como las creadas a mano (salvo las de los roles internos de Supabase). Trae diagnóstico, que además prueba que nadie pueda darse un rol y busca políticas abiertas a cualquier cuenta con sesión, tablas sin RLS y vistas o funciones que saltan la RLS. | Sí. Su versión actual se corrió el 25-dic-2026 (ver «Pendientes»). |
 | `clasificados.sql` | **OBSOLETO/PELIGROSO** | Crea `clasificados` con políticas `using (true)`. | **No.** |
 | `consolidacion-riesgo-rpc.sql` | VIGENTE | `fn_consolidacion_riesgo()`: contador de casos en riesgo del menú lateral. | Sí. |
 | `consolidacion-servidores-rpc.sql` | VIGENTE | `fn_servidores()`: usuarios activos para elegir responsable. | Sí. |
@@ -156,7 +156,8 @@ algo. Sólo ve las condiciones que son literalmente `true`. Una que deja pasar a
 cualquier cuenta con sesión sin mirar el rol, como `auth.role() =
 'authenticated'` o `auth.uid() is not null`, es igual de abierta mientras siga
 el registro abierto, y ningún script de esta carpeta la usa: la busca la fila 9
-de `cerrar-politicas-abiertas.sql`, y su fila 10 busca tablas sin RLS.
+de `cerrar-politicas-abiertas.sql`; su fila 10 busca tablas sin RLS, y la 16,
+vistas y funciones que la saltan.
 
 Con lo que crean estos scripts, sólo deberían aparecer `noticias_select_publico`,
 `eventos_select_publico`, `clasificados_select_publico` y
@@ -175,8 +176,9 @@ viene antes de tocarla.
 
 Políticas creadas a mano (Studio o SQL sueltos, no están en esta carpeta). El
 24-dic-2026 la fila 16 encontró cinco en producción y la fila 10 de
-`peticiones-contacto.sql` delató una más. Las cerró
-`cerrar-politicas-abiertas.sql` (24 y 25-dic-2026):
+`peticiones-contacto.sql` delató una más; el 25-dic, la fila 9 de
+`cerrar-politicas-abiertas.sql` encontró tres más en eventos y noticias. Las
+cerró `cerrar-politicas-abiertas.sql` (24 y 25-dic-2026):
 
 | Política | Qué abría |
 |---|---|
@@ -185,9 +187,13 @@ Políticas creadas a mano (Studio o SQL sueltos, no están en esta carpeta). El
 | `peticiones_oracion` «Permitir a cualquiera enviar peticiones de oración» | Enviar una petición ya marcada como leída (anulaba `peticiones_insert_publico`). |
 | `peticiones_oracion` «SOLO el administrador puede ver las peticiones» (`using (auth.role() = 'authenticated')`: pese al nombre, sólo pide tener sesión) | Leer todas las peticiones de oración, con su contacto, con cualquier cuenta, incluso una recién creada con el registro abierto. |
 | `eventos` «Permitir lectura pública de eventos» y `noticias` «Permitir lectura pública de noticias» | Nada nuevo: copias de la lectura pública oficial. |
+| `eventos` «Permitir inserción de eventos al admin» | Publicar eventos en el sitio con cualquier cuenta con sesión: pese al nombre, su condición es `auth.role() = 'authenticated'`. |
+| `noticias` «Permitir inserción solo a usuarios autenticados» y «Permitir actualización solo a usuarios autenticados» | Publicar avisos y testimonios en el sitio, y cambiar los que hay, con cualquier cuenta con sesión. |
 
-Si vuelven a aparecer (o salen otras en `site_settings` o
-`peticiones_oracion`), vuelve a correr `cerrar-politicas-abiertas.sql`.
+Si vuelven a aparecer (o salen otras en `site_settings`, `peticiones_oracion`,
+`eventos`, `noticias`, `clasificados` o `perfiles`), vuelve a correr
+`cerrar-politicas-abiertas.sql`: deja en esas tablas sólo las políticas
+oficiales, y su fila 11 dice qué borró.
 
 Y en la bitácora sólo debe existir la política `audit_read`:
 
@@ -280,7 +286,7 @@ cuatro primeros dejan políticas `using (true)` que recién cierran los pasos 5 
 | 19 | `consolidacion-riesgo-rpc.sql` | |
 | 20 | `reparacion-2026-12.sql` | Revisa su diagnóstico. |
 | 21 | `peticiones-contacto.sql` | Revisa su diagnóstico. |
-| 22 | `cerrar-politicas-abiertas.sql` | Crea `site_settings` (configuración del sitio) con sus permisos y deja sólo las políticas oficiales de `peticiones_oracion`. Revisa su diagnóstico. |
+| 22 | `cerrar-politicas-abiertas.sql` | Crea `site_settings` (configuración del sitio) con sus permisos y deja sólo las políticas oficiales de `peticiones_oracion`, `eventos`, `noticias`, `clasificados` y `perfiles`. Revisa su diagnóstico. |
 
 No se corren: `admin-tablas.sql` (todo lo que hacía lo hace el paso 6) ni
 `rbac-rol-intercesion.sql` (el paso 14 ya incluye `intercesion`). Al terminar,
@@ -288,11 +294,27 @@ corre las consultas de «Cómo revisar que no quedó nada abierto».
 
 ## Pendientes (diciembre 2026)
 
-- **Apagar el registro abierto de Supabase Auth** (urgente): Authentication →
+- **Apagar el registro abierto de Supabase Auth**: Authentication →
   Sign In / Providers → «Allow new users to sign up» (y «Allow anonymous
   sign-ins», si estuviera activo). Mientras siga encendido, cualquiera puede
   crearse una cuenta, y toda política que sólo pida tener sesión queda abierta
-  para esa persona. Lo pide el encabezado de `reparacion-2026-12.sql`.
+  para esa persona (el 25-dic la fila 9 de `cerrar-politicas-abiertas.sql` ya
+  no encontró ninguna). El sitio no tiene página de registro: las cuentas
+  nuevas se crean en Authentication → Users → Add user. Lo pide el encabezado
+  de `reparacion-2026-12.sql`.
+- **Hecho el 25-dic-2026: correr la versión actual de
+  `cerrar-politicas-abiertas.sql`.** Ese mismo día, su fila 9 había encontrado
+  tres políticas creadas a mano que dejaban publicar eventos y avisos, y
+  cambiar los avisos, a cualquier cuenta con sesión (ver «Políticas creadas a
+  mano»). La versión actual deja en `eventos`, `noticias` y `clasificados`
+  sólo sus dos políticas oficiales, y en `perfiles` sólo las dos de
+  `rbac-roles.sql`. Resultado: de la 1 a la 10 y de la 12 a la 16 en ✅ (nadie
+  puede darse un rol ni activarse solo, y ninguna vista ni función salta la
+  RLS), y la 11 borró esas tres. `noticias` y `clasificados` estaban vacías:
+  crear se probó en las tres tablas, pero cambiar y borrar sólo en `eventos`.
+  Queda revisar en el panel que un cambio a un evento se guarda (el
+  «DESPUÉS» de su encabezado: el panel dice «guardado» aunque la base
+  rechace el cambio).
 - **Hecho el 25-dic-2026: volver a correr `cerrar-politicas-abiertas.sql`.**
   La primera versión se corrió el 24-dic (6 filas en ✅) y cerró las cinco
   políticas de la fila 16 (ver la tabla de «Cómo revisar que no quedó nada

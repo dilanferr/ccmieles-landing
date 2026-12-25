@@ -5,9 +5,10 @@ import { ROLES_PANEL, puedeVer } from "@/app/(admin)/admin/_components/permisos-
 
 /*
  * supabase/cerrar-politicas-abiertas.sql cierra la escritura de
- * site_settings (la configuración del sitio) y deja en peticiones_oracion
- * sólo las tres políticas oficiales. Estos tests lo mantienen alineado con
- * el panel, con security-hardening-rls.sql y con el diagnóstico de
+ * site_settings (la configuración del sitio) y deja sólo las políticas
+ * oficiales en peticiones_oracion, eventos, noticias, clasificados y
+ * perfiles. Estos tests lo mantienen alineado con el panel, con
+ * security-hardening-rls.sql, con rbac-roles.sql y con el diagnóstico de
  * reparacion-2026-12.sql.
  */
 
@@ -22,12 +23,22 @@ const CERRAR = sinComentarios(leer("cerrar-politicas-abiertas.sql"));
 const REPARACION = sinComentarios(leer("reparacion-2026-12.sql"));
 const HARDENING = sinComentarios(leer("security-hardening-rls.sql"));
 const CONTACTO = sinComentarios(leer("peticiones-contacto.sql"));
+const RBAC = sinComentarios(leer("rbac-roles.sql"));
 
 const PETICIONES_OFICIALES = [
   "peticiones_insert_publico",
   "peticiones_lectura_rol",
   "peticiones_update_rol",
 ];
+
+/** Lo que muestra el sitio público, con la pestaña del panel que lo edita. */
+const CONTENIDO_PUBLICO = [
+  { tabla: "eventos", pestana: "eventos" },
+  { tabla: "noticias", pestana: "noticias" },
+  { tabla: "clasificados", pestana: "clasificados" },
+] as const;
+
+const PERFILES_OFICIALES = ["perfiles_admin_all", "perfiles_self_read"];
 
 /** El `create policy "nombre" on public.tabla … ;` del script. */
 function definicion(sql: string, tabla: string, nombre: string): string {
@@ -150,6 +161,90 @@ describe("cerrar-politicas-abiertas.sql ↔ pestaña Peticiones", () => {
   it("nadie puede borrar peticiones: no hay política de DELETE ni de ALL", () => {
     for (const nombre of PETICIONES_OFICIALES) {
       expect(definicion(CERRAR, "peticiones_oracion", nombre)).not.toMatch(/\bfor\s+(delete|all)\b/i);
+    }
+  });
+});
+
+describe("cerrar-politicas-abiertas.sql ↔ pestañas Eventos y Cultos, Noticias / Blog y Comunidad", () => {
+  it.each(CONTENIDO_PUBLICO)(
+    "$tabla: crean, editan y borran exactamente los roles con acceso a la pestaña",
+    ({ tabla, pestana }) => {
+      const conAcceso = ROLES_PANEL.filter((r) => puedeVer(r, pestana)).slice().sort();
+      expect([...rolesDePolitica(CERRAR, tabla, `${tabla}_escritura_rol`)].sort()).toEqual(
+        conAcceso,
+      );
+    },
+  );
+
+  it.each(CONTENIDO_PUBLICO)(
+    "$tabla: deja en pie sólo sus dos políticas oficiales, y las crea",
+    ({ tabla }) => {
+      const oficiales = [`${tabla}_escritura_rol`, `${tabla}_select_publico`];
+      expect(politicasQueConserva(CERRAR, tabla)).toEqual(oficiales);
+      expect(politicasCreadas(CERRAR, tabla)).toEqual(oficiales);
+    },
+  );
+
+  it.each(
+    CONTENIDO_PUBLICO.flatMap(({ tabla }) =>
+      [`${tabla}_select_publico`, `${tabla}_escritura_rol`].map((nombre) => ({ tabla, nombre })),
+    ),
+  )("$tabla.$nombre queda igual que en security-hardening-rls.sql", ({ tabla, nombre }) => {
+    expect(normalizada(CERRAR, tabla, nombre)).toBe(normalizada(HARDENING, tabla, nombre));
+  });
+
+  it.each(CONTENIDO_PUBLICO)("$tabla: escribir pide sesión (to authenticated)", ({ tabla }) => {
+    expect(definicion(CERRAR, tabla, `${tabla}_escritura_rol`)).toMatch(
+      /\bfor\s+all\s+to\s+authenticated\b/i,
+    );
+  });
+});
+
+describe("cerrar-politicas-abiertas.sql ↔ perfiles (rbac-roles.sql)", () => {
+  it("deja en pie sólo las dos políticas de rbac-roles.sql, y las crea", () => {
+    expect(politicasQueConserva(CERRAR, "perfiles")).toEqual(PERFILES_OFICIALES);
+    expect(politicasCreadas(CERRAR, "perfiles")).toEqual(PERFILES_OFICIALES);
+  });
+
+  it.each(PERFILES_OFICIALES)("%s queda igual que en rbac-roles.sql", (nombre) => {
+    expect(normalizada(CERRAR, "perfiles", nombre)).toBe(normalizada(RBAC, "perfiles", nombre));
+  });
+
+  it("sólo los roles de Usuarios y Roles cambian perfiles", () => {
+    const conAcceso = ROLES_PANEL.filter((r) => puedeVer(r, "usuarios")).slice().sort();
+    expect([...rolesDePolitica(CERRAR, "perfiles", "perfiles_admin_all")].sort()).toEqual(
+      conAcceso,
+    );
+  });
+
+  it("nadie edita su propio perfil: la política por dueño es sólo de lectura", () => {
+    expect(definicion(CERRAR, "perfiles", "perfiles_self_read")).toMatch(
+      /\bfor\s+select\s+to\s+authenticated\s+using\s*\(\s*id\s*=\s*auth\.uid\(\)\s*\)/i,
+    );
+  });
+});
+
+describe("diagnóstico de cerrar-politicas-abiertas.sql", () => {
+  it("las filas van numeradas de corrido, sin repetir ni saltar", () => {
+    const numeros = [...CERRAR.matchAll(/prueba\s*:=\s*'(\d+)\./g)].map((m) => Number(m[1]));
+    expect(numeros.length).toBeGreaterThan(0);
+    expect(numeros).toEqual(numeros.map((_, i) => i + 1));
+  });
+
+  it("ningún bucle de borrado toca las políticas de los roles internos de Supabase", () => {
+    // Un hook de Auth puede necesitar una política para supabase_auth_admin:
+    // si se borrara, nadie podría iniciar sesión.
+    const bucles = [
+      ...CERRAR.matchAll(
+        /and policyname not in \([^)]*\)\s*(and not \(roles <@ array\[[^\]]*\]::name\[\]\))?/gi,
+      ),
+    ];
+    expect(bucles.length).toBeGreaterThan(0);
+    for (const [, exclusion] of bucles) {
+      expect(exclusion, "un bucle de borrado no excluye los roles internos").toBeTruthy();
+      for (const rol of ["supabase_auth_admin", "supabase_storage_admin", "service_role"]) {
+        expect(exclusion).toContain(`'${rol}'`);
+      }
     }
   });
 });

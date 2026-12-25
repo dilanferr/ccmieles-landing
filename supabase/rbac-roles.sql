@@ -120,6 +120,10 @@ create trigger on_auth_user_created
   for each row execute function public.crear_perfil_nuevo();
 
 -- 4) RLS de perfiles: cada quien lee el suyo; admin/pastor gestionan todos.
+--    Nadie edita su propio perfil: se daría cualquier rol. Por eso
+--    cerrar-politicas-abiertas.sql vuelve a crear estas dos con la MISMA
+--    definición y borra cualquier otra política de perfiles (lo vigila
+--    tests/unit/politicas-abiertas.test.ts).
 alter table public.perfiles enable row level security;
 
 drop policy if exists "perfiles_self_read" on public.perfiles;
