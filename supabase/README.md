@@ -110,6 +110,7 @@ puede crearse una cuenta.
 | `rbac-rol-intercesion.sql` | **OBSOLETO/PELIGROSO** | Agregaba el rol `intercesion` a la lista de roles. | **No.** Tampoco hace falta desde cero. |
 | `rbac-roles.sql` | VIGENTE | `perfiles`, `mi_rol()`, perfil inactivo para cada cuenta nueva, RLS de `perfiles` y RLS por rol de fichas y tesorería. | Sí. Deja el correo de ejemplo tal cual si no vas a cambiar al administrador. |
 | `reparacion-2026-12.sql` | VIGENTE | Analítica de visitas, estadísticas de Impacto, «Quiero visitar», servicios sólo para el panel, borrado de analítica antigua, cuentas nuevas inactivas; trae diagnóstico. | Sí. Su versión actual se corrió el 24-dic-2026. |
+| `retencion-peticiones-visitas.sql` | VIGENTE | Borrado automático con pg_cron: las peticiones de oración a los 2 años de recibidas (tarea `retencion-peticiones`, 04:21 UTC) y las solicitudes «Quiero visitar» a los 12 meses (`retencion-visitas`, 04:23 UTC). Lo borrado no se recupera. Trae diagnóstico: prueba el borrado y lo deshace, dice cuántas filas borrará la próxima pasada y avisa si una llave foránea, un trigger o la bitácora lo frenan o guardan copias. | Sí. Se corrió el 26-dic-2026 (ver «Pendientes»); volver a correrlo sólo revisa (fila 7: la última pasada). |
 | `security-hardening-rls.sql` | VIGENTE | RLS por rol de `noticias`, `eventos`, `clasificados`, `servicios_semanales` y `peticiones_oracion`. | Sí. |
 | `servicios-pauta-roles.sql` | HISTÓRICO-SEGURO | Columnas de la pauta semanal (coordinador, predicador, etc.) en `servicios_semanales`. | Sí. |
 | `servicios-semanales.sql` | **OBSOLETO/PELIGROSO** | Crea `servicios_semanales` con una política `using (true)` y agrega 8 filas de ejemplo. | **No.** |
@@ -287,6 +288,7 @@ cuatro primeros dejan políticas `using (true)` que recién cierran los pasos 5 
 | 20 | `reparacion-2026-12.sql` | Revisa su diagnóstico. |
 | 21 | `peticiones-contacto.sql` | Revisa su diagnóstico. |
 | 22 | `cerrar-politicas-abiertas.sql` | Crea `site_settings` (configuración del sitio) con sus permisos y deja sólo las políticas oficiales de `peticiones_oracion`, `eventos`, `noticias`, `clasificados` y `perfiles`. Revisa su diagnóstico. |
+| 23 | `retencion-peticiones-visitas.sql` | Programa el borrado automático de las peticiones (2 años) y de las solicitudes de visita (12 meses). Revisa su diagnóstico. |
 
 No se corren: `admin-tablas.sql` (todo lo que hacía lo hace el paso 6) ni
 `rbac-rol-intercesion.sql` (el paso 14 ya incluye `intercesion`). Al terminar,
@@ -302,6 +304,15 @@ corre las consultas de «Cómo revisar que no quedó nada abierto».
   no encontró ninguna). El sitio no tiene página de registro: las cuentas
   nuevas se crean en Authentication → Users → Add user. Lo pide el encabezado
   de `reparacion-2026-12.sql`.
+- **Hecho el 26-dic-2026: correr `retencion-peticiones-visitas.sql`.** El
+  25-dic la iglesia decidió borrar solas las peticiones de oración a los 2
+  años y las solicitudes «Quiero visitar» a los 12 meses. Resultado: la 1, la
+  2, la 3, la 5 y la 6 en ✅ (pg_cron 1.6.4; ninguna llave foránea ni trigger
+  lo frena); la 4 en ℹ️: nada que borrar todavía (la petición más antigua es
+  del 19-07-2026 y no había solicitudes de visita), y la 7 en ℹ️ (aún no
+  corría). El RAT (AT-02 y AT-09) y la Política de Privacidad (§5) ya lo
+  dicen. **Falta:** después de la primera pasada (27-dic, 01:21 en Chile),
+  volver a correrlo: la fila 7 debe salir ✅.
 - **Hecho el 25-dic-2026: correr la versión actual de
   `cerrar-politicas-abiertas.sql`.** Ese mismo día, su fila 9 había encontrado
   tres políticas creadas a mano que dejaban publicar eventos y avisos, y

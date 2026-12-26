@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const VERSION = "1.1";
+const VERSION = "1.2";
 // Desde cuándo rige ESTE documento (no la ley: ver la sección «Marco legal»).
 const VIGENTE_DESDE = "diciembre 2026";
 // Fecha de la última revisión del contenido: se cambia a mano junto con
 // VERSION (no la fecha del día, que cambiaría sin que cambie el documento).
-const REVISADO = "13 de diciembre de 2026";
+const REVISADO = "26 de diciembre de 2026";
 
 /* ─── Componentes de presentación ───────────────────────────────────────── */
 function Badge({ children, color = "blue" }: { children: React.ReactNode; color?: "blue" | "red" | "amber" | "green" }) {

@@ -320,7 +320,15 @@ contacto sólo lo ven admin, pastor e intercesión.
   opcional (WhatsApp/celular y correo) y el aviso por correo. Si cambia un
   proveedor, un dato que se guarda o a quién se envía, se actualizan ambos.
 - **Derechos.** Se piden a contacto@ccmieles.cl. El panel no borra
-  peticiones: hoy la eliminación es manual (SQL Editor).
+  peticiones: una solicitud de eliminación se atiende a mano (SQL Editor).
+- **Retención: activa desde el 26-12-2026.** `retencion-peticiones-visitas.sql`
+  programó en pg_cron la tarea `retencion-peticiones` (04:21 UTC), que borra
+  cada noche las peticiones, con su contacto, con más de 2 años desde
+  `created_at`, como dicen el RAT (AT-02) y la Política (§5). Una petición
+  atendida antes de los 2 años sigue guardada hasta cumplirlos: borrarla
+  antes es manual. No alcanza a los avisos por correo ni a los CSV
+  descargados. Para revisar que corre, vuelve a correr ese script: su fila 7
+  muestra la última pasada.
 
 ## 9. Pruebas
 
@@ -341,15 +349,6 @@ npx vitest run tests/unit/peticion-contacto.test.ts tests/unit/peticiones-csv.te
 
 ## 10. Decisiones pendientes
 
-- **Retención: decidida el 25-12-2026, falta activarla.** El RAT (AT-02) dice
-  que cada petición se conserva «hasta que se atiende la petición, o máximo 2
-  años desde su recepción», y aclara que hoy la eliminación es manual: **nada
-  la borra automáticamente**. Marcarla como atendida sólo cambia `leido`, y no
-  hay tarea de pg_cron para `peticiones_oracion` (sí para la analítica). La
-  iglesia decidió borrarlas solas a los 2 años de recibidas con una tarea
-  diaria de pg_cron, como `retencion-page-views` (y las solicitudes «Quiero
-  visitar», a los 12 meses). Hasta que esa tarea quede programada, alguien
-  tiene que borrar a mano (SQL Editor) lo que pase los 2 años.
 - **Límite por IP entre instancias.** `src/utils/limite-ip.ts` guarda la
   cuenta en la memoria de cada instancia. Si el spam lo justifica, un almacén
   compartido (p. ej. Upstash Redis).

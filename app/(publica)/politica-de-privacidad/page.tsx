@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Se cambia a mano cada vez que cambia el contenido de la política (no la
 // fecha del día, que haría parecer que cambió en cada visita).
-const ULTIMA_ACTUALIZACION = "13 de diciembre de 2026";
+const ULTIMA_ACTUALIZACION = "26 de diciembre de 2026";
 
 export default async function PoliticaPrivacidadPage() {
   const s = await getSettings();
@@ -119,7 +119,9 @@ export default async function PoliticaPrivacidadPage() {
             guardamos ningún dato de contacto. Cada petición nueva se avisa por correo
             electrónico al equipo pastoral, con su contenido y, si lo dejaste, tu
             contacto: ese correo lo envía Resend (sección 6) y su asunto no incluye datos
-            personales.
+            personales. Cada petición, con su contacto, se borra automáticamente de
+            nuestra base de datos a los 2 años de recibida; el aviso por correo queda en
+            el buzón del equipo pastoral hasta que lo borre.
           </p>
           <p className="mt-3 text-slate-600 leading-relaxed">
             Además, las peticiones de oración se cuentan en forma agregada (total y por
@@ -129,7 +131,7 @@ export default async function PoliticaPrivacidadPage() {
             <strong>«Quiero visitar».</strong> Guardamos tu nombre, tu teléfono, el día
             que prefieres y, si lo escribes, tu mensaje, sólo para contactarte por tu
             visita. El mensaje es opcional: te pedimos no incluir datos de salud ni otros
-            datos sensibles.
+            datos sensibles. Cada solicitud se borra automáticamente a los 12 meses.
           </p>
         </section>
 

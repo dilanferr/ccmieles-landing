@@ -170,7 +170,7 @@ export const ACTIVIDADES: Actividad[] = [
     ],
     transferencias: transferencias(["Supabase", "Vercel", "Cloudflare", "Resend"]),
     retencion:
-      "Hasta que se atiende la petición, o máximo 2 años desde su recepción. Hoy la eliminación es manual (Supabase): marcarla como atendida en el panel no la borra. Los avisos por correo quedan en los buzones del equipo pastoral hasta que cada destinatario los borre, y los CSV exportados desde el panel (incluyen el contacto), en el equipo de quien los descargó.",
+      "Hasta que se atiende la petición, o máximo 2 años desde su recepción. Eliminación automática a los 2 años, con su contacto (tarea diaria de pg_cron en Supabase, activa desde el 26-12-2026); una petición atendida antes se borra a mano (Supabase): marcarla como atendida en el panel no la borra. Los avisos por correo quedan en los buzones del equipo pastoral hasta que cada destinatario los borre, y los CSV exportados desde el panel (incluyen el contacto), en el equipo de quien los descargó.",
     medidas: [
       "Lectura sólo para usuarios autenticados con rol admin, pastor o intercesión y cuenta activa (RLS en Supabase + middleware Next.js)",
       "No se muestra públicamente en ninguna parte del sitio",
@@ -485,7 +485,7 @@ export const ACTIVIDADES: Actividad[] = [
     ],
     transferencias: transferencias(["Supabase", "Vercel", "Cloudflare"]),
     retencion:
-      "Mientras se coordina y acompaña la visita; después se eliminan (conviene revisar cada mes las marcadas como contactadas), o antes si el titular lo pide. Hoy la eliminación es manual (Supabase): el panel sólo marca la solicitud como contactada. Los CSV exportados desde el panel (incluyen nombre y teléfono) quedan en el equipo de quien los descargó.",
+      "Mientras se coordina y acompaña la visita, o antes si el titular lo pide, y como máximo 12 meses desde la solicitud: pasado ese plazo se elimina automáticamente (tarea diaria de pg_cron en Supabase, activa desde el 26-12-2026). Antes de ese plazo la eliminación es manual (Supabase; conviene revisar cada mes las marcadas como contactadas): el panel sólo marca la solicitud como contactada. Los CSV exportados desde el panel (incluyen nombre y teléfono) quedan en el equipo de quien los descargó.",
     medidas: [
       "RLS en Supabase: INSERT anónimo; lectura y gestión sólo para administradores y pastores",
       "Anti-spam del formulario web (campo trampa, tiempo mínimo de llenado, límite por IP en memoria por instancia; best-effort)",
