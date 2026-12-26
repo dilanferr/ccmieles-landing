@@ -66,8 +66,22 @@ export const IGLESIA = {
     nombre: "Hermana Madelein Vargas",
     foto: cloudinaryUrl("Hermana-Madelein-Vargas-2"),
   },
-  // Dirección física del templo (edítala con la calle y comuna reales).
-  direccion: "Ven y visítanos en nuestro Templo",
+  // Dirección física del templo, tal como se lee en el sitio (pie de página,
+  // /nosotros, /visita) y como domicilio en la política de privacidad y los
+  // documentos legales. El panel (Configuración) puede reemplazarla.
+  direccion: "San Luis Norte 780A, Quilicura, Región Metropolitana",
+  // La misma dirección por partes, para los datos estructurados (SEO) de
+  // Google. lat/lng: la ficha del templo en Google Maps («Centro Cristiano
+  // Mieles», San Luis Nte. 780A), la misma que abre mapsUrl y que muestra el
+  // mapa de /nosotros.
+  domicilio: {
+    calle: "San Luis Norte 780A",
+    comuna: "Quilicura",
+    region: "Región Metropolitana",
+    codigoPostal: "8731383",
+    lat: -33.3590382,
+    lng: -70.7548568,
+  },
   mapsUrl: "https://maps.app.goo.gl/fWqRQmspHwUjXZ3A9",
   // Número de WhatsApp para el botón flotante "Escríbenos" (ej. "+56 9 1234 5678").
   // Déjalo vacío para ocultar el botón. Se sanea con normalizarTelefono (+56 CL).

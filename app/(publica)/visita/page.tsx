@@ -93,7 +93,7 @@ export default async function VisitaPage() {
 
               <div className="mt-6">
                 <Link
-                  href={IGLESIA.mapsUrl}
+                  href={s.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700"

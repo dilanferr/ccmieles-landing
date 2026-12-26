@@ -8,7 +8,7 @@ import FaqAccordion, { type Faq } from "@/app/components/ministry/FaqAccordion";
 import Reveal from "@/app/components/Reveal";
 import { getSettings } from "@/src/utils/settings";
 import { MegaphoneIcon, HeartIcon } from "@/app/components/icons";
-import { NAV_GRUPOS, getGrupo } from "@/app/data/iglesia";
+import { IGLESIA, NAV_GRUPOS, getGrupo } from "@/app/data/iglesia";
 
 export const metadata: Metadata = {
   title: "Evangelización",
@@ -63,7 +63,7 @@ const FAQ: Faq[] = [
   {
     pregunta: "¿Dónde y cuándo predican en la calle?",
     respuesta:
-      "Tenemos dos salidas fijas cada semana: los domingos a las 10:00 hrs en el frontis de nuestra iglesia, Centro Cristiano Mieles (San Luis 780); y los sábados a las 16:00 hrs junto al Consultorio Irene Frei de Cid, en Cabo 1° Carlos Cuevas Olmos 525, Quilicura, Región Metropolitana.",
+      `Tenemos dos salidas fijas cada semana: los domingos a las 10:00 hrs en el frontis de nuestra iglesia, Centro Cristiano Mieles (${IGLESIA.domicilio.calle}); y los sábados a las 16:00 hrs junto al Consultorio Irene Frei de Cid, en Cabo 1° Carlos Cuevas Olmos 525, Quilicura, Región Metropolitana.`,
   },
   {
     pregunta: "¿Necesito experiencia para evangelizar?",

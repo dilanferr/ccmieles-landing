@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const VERSION = "1.2";
+const VERSION = "1.3";
 // Desde cuándo rige ESTE documento (no la ley: ver la sección «Marco legal»).
 const VIGENTE_DESDE = "diciembre 2026";
 // Fecha de la última revisión del contenido: se cambia a mano junto con

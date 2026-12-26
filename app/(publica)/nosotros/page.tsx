@@ -82,9 +82,17 @@ const churchSchema = {
   areaServed: "Quilicura, Santiago de Chile",
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Quilicura",
-    addressRegion: "Región Metropolitana",
+    streetAddress: IGLESIA.domicilio.calle,
+    addressLocality: IGLESIA.domicilio.comuna,
+    addressRegion: IGLESIA.domicilio.region,
+    postalCode: IGLESIA.domicilio.codigoPostal,
     addressCountry: "CL",
+  },
+  hasMap: IGLESIA.mapsUrl,
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: IGLESIA.domicilio.lat,
+    longitude: IGLESIA.domicilio.lng,
   },
   sameAs: [
     IGLESIA.redes.facebook,
@@ -449,7 +457,7 @@ export default async function NosotrosPage() {
                 </span>
                 <h3 className="mt-5 text-xl font-bold">Nuestro Templo</h3>
                 <p className="mt-2 text-sm leading-relaxed text-sky-100/90">
-                  {IGLESIA.direccion}
+                  {s.direccion}
                 </p>
                 <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-sky-200">
                   Te esperamos cada semana
@@ -472,7 +480,7 @@ export default async function NosotrosPage() {
 
             <div className="relative overflow-hidden rounded-3xl border border-slate-200 shadow-lg ring-1 ring-slate-200/60 lg:col-span-2">
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1666.2348307157272!2d-70.755958!3d-33.3588025!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c15d6de9a7bb%3A0x97bd1ad96162cfbb!2sTemplo%20ministerio%20evangelico%20de%20liberacion%20%22El%20Espiritu%20Santo!5e0!3m2!1ses-419!2scl!4v1781569555499!5m2!1ses-419!2scl"
+                src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1666.2348307157272!2d-70.755958!3d-33.3588025!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c15d6de9a7bb%3A0x97bd1ad96162cfbb!2sCentro%20Cristiano%20Mieles!5e0!3m2!1ses-419!2scl!4v1781569555499!5m2!1ses-419!2scl"
                 title="Ubicación del Centro Cristiano Mieles"
                 className="h-90 w-full sm:h-110 lg:h-full"
                 style={{ border: 0, minHeight: "360px" }}

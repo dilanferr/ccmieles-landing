@@ -303,6 +303,10 @@ otros triggers propios (revisa qué hace cada uno). Significado de cada fila:
 
 ### 4.3 Cerrar el registro abierto (Supabase → Authentication)
 
+**Hecho el 26-12-2026:** Supabase responde `disable_signup: true` y
+`anonymous_users: false` (`GET /auth/v1/settings`). Los pasos quedan por si
+hay que revisarlo de nuevo.
+
 - **Authentication → Sign In / Providers:** desactiva **«Allow new users to
   sign up»** y, si estuviera activo, **«Allow anonymous sign-ins»**. Guarda.
   La llave anónima del sitio es pública: con el registro abierto, cualquiera

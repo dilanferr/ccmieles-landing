@@ -409,7 +409,7 @@ export const ACTIVIDADES: Actividad[] = [
       "Contraseñas hasheadas con bcrypt (nunca texto plano)",
       "Sesiones gestionadas por Supabase Auth (cookies de sesión del navegador)",
       "Las cuentas nuevas se crean inactivas (sin acceso) hasta que un administrador (rol admin o pastor) las activa en el panel (Usuarios)",
-      "Pendiente de confirmar (ajuste manual en Supabase → Authentication → Sign In / Providers): apagar «Allow new users to sign up» (y «Allow anonymous sign-ins», si estuviera activo); las cuentas del equipo se crean en Authentication → Users. Mientras siga encendido, cualquiera puede crearse una cuenta (nace inactiva y sin acceso al panel una vez vuelto a correr reparacion-2026-12.sql)",
+      "Registro abierto apagado desde el 26-12-2026 (Supabase → Authentication → Sign In / Providers: «Allow new users to sign up» y «Allow anonymous sign-ins» desactivados): nadie puede crearse una cuenta por su cuenta; las del equipo las crea un administrador en Authentication → Users",
       "Kill-switch: cuenta desactivada = acceso bloqueado de inmediato",
       "Middleware de autenticación en cada ruta /admin",
       "HTTPS obligatorio",

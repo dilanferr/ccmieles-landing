@@ -77,8 +77,8 @@ correr el script antiguo, éste borra y recrea **sólo sus propios nombres**:
 
 "Cualquier cuenta con sesión" es literal: de cualquier rol y aunque esté
 desactivada, porque `using (true)` no consulta `mi_rol()` ni `activo`. Y
-mientras el registro abierto de Supabase Auth siga encendido, cualquier persona
-puede crearse una cuenta.
+hasta el 26-dic-2026, con el registro abierto de Supabase Auth encendido,
+cualquier persona podía crearse una cuenta.
 
 ## Estado de cada script
 
@@ -155,8 +155,9 @@ La fila 16 del diagnóstico de `reparacion-2026-12.sql` («Permisos abiertos que
 no deberían existir») hace estas dos revisiones por ti y sale ⚠️ si encuentra
 algo. Sólo ve las condiciones que son literalmente `true`. Una que deja pasar a
 cualquier cuenta con sesión sin mirar el rol, como `auth.role() =
-'authenticated'` o `auth.uid() is not null`, es igual de abierta mientras siga
-el registro abierto, y ningún script de esta carpeta la usa: la busca la fila 9
+'authenticated'` o `auth.uid() is not null`, deja pasar a cualquier cuenta,
+aun desactivada (y, si se volviera a encender el registro abierto, a cualquier
+persona), y ningún script de esta carpeta la usa: la busca la fila 9
 de `cerrar-politicas-abiertas.sql`; su fila 10 busca tablas sin RLS, y la 16,
 vistas y funciones que la saltan.
 
@@ -296,14 +297,14 @@ corre las consultas de «Cómo revisar que no quedó nada abierto».
 
 ## Pendientes (diciembre 2026)
 
-- **Apagar el registro abierto de Supabase Auth**: Authentication →
-  Sign In / Providers → «Allow new users to sign up» (y «Allow anonymous
-  sign-ins», si estuviera activo). Mientras siga encendido, cualquiera puede
-  crearse una cuenta, y toda política que sólo pida tener sesión queda abierta
-  para esa persona (el 25-dic la fila 9 de `cerrar-politicas-abiertas.sql` ya
-  no encontró ninguna). El sitio no tiene página de registro: las cuentas
-  nuevas se crean en Authentication → Users → Add user. Lo pide el encabezado
-  de `reparacion-2026-12.sql`.
+- **Hecho el 26-dic-2026: apagar el registro abierto de Supabase Auth**
+  (Authentication → Sign In / Providers → «Allow new users to sign up»; «Allow
+  anonymous sign-ins» también está apagado). `GET /auth/v1/settings` responde
+  `disable_signup: true` y `anonymous_users: false`. El sitio no tiene página
+  de registro: las cuentas nuevas se crean en Authentication → Users → Add
+  user. No volver a encenderlo: cualquiera podría crearse una cuenta, y toda
+  política que sólo pida tener sesión quedaría abierta para esa persona (el
+  25-dic la fila 9 de `cerrar-politicas-abiertas.sql` ya no encontró ninguna).
 - **Hecho el 26-dic-2026: correr `retencion-peticiones-visitas.sql`.** El
   25-dic la iglesia decidió borrar solas las peticiones de oración a los 2
   años y las solicitudes «Quiero visitar» a los 12 meses. Resultado: la 1, la

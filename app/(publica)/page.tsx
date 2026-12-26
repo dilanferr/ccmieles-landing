@@ -65,17 +65,17 @@ const churchSchema = {
   areaServed: "Quilicura, Santiago de Chile",
   address: {
     "@type": "PostalAddress",
-    streetAddress: "San Luis Nte. 780A",
-    addressLocality: "Quilicura",
-    addressRegion: "Región Metropolitana",
-    postalCode: "8700000",
+    streetAddress: IGLESIA.domicilio.calle,
+    addressLocality: IGLESIA.domicilio.comuna,
+    addressRegion: IGLESIA.domicilio.region,
+    postalCode: IGLESIA.domicilio.codigoPostal,
     addressCountry: "CL",
   },
   hasMap: IGLESIA.mapsUrl,
   geo: {
     "@type": "GeoCoordinates",
-    latitude: -33.3564,
-    longitude: -70.7423,
+    latitude: IGLESIA.domicilio.lat,
+    longitude: IGLESIA.domicilio.lng,
   },
   // Horarios de culto (formato 24h) — refuerza el SEO local con "abierto".
   openingHoursSpecification: [

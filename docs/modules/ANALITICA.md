@@ -171,8 +171,9 @@ a 14 en ✅ (la 7 y la 11 pueden decir ⚠️), la 15 en ℹ️ y la 16 a 19 en 
   dice `supabase/README.md` («Nunca en la base actual»).
   Además, en Supabase → Authentication →
   Sign In / Providers deben estar **desactivados** «Allow new users to sign
-  up» y «Allow anonymous sign-ins»: la llave anónima es pública, así que con
-  el registro abierto cualquiera podría crearse una cuenta.
+  up» y «Allow anonymous sign-ins» (lo están desde el 26-12-2026): la llave
+  anónima es pública, así que con el registro abierto cualquiera podría
+  crearse una cuenta.
 - **`fn_get_impacto_stats(dias)`**: sin `EXECUTE` para `anon` y con
   `coalesce(mi_rol(), '')` en el bloqueo (ver §4).
 - **Retención**: tareas `retencion-page-views` y `retencion-page-events` de
