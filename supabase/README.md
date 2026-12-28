@@ -312,8 +312,9 @@ corre las consultas de «Cómo revisar que no quedó nada abierto».
   lo frena); la 4 en ℹ️: nada que borrar todavía (la petición más antigua es
   del 19-07-2026 y no había solicitudes de visita), y la 7 en ℹ️ (aún no
   corría). El RAT (AT-02 y AT-09) y la Política de Privacidad (§5) ya lo
-  dicen. **Falta:** después de la primera pasada (27-dic, 01:21 en Chile),
-  volver a correrlo: la fila 7 debe salir ✅.
+  dicen. Se volvió a correr el 28-dic: todas las filas en ✅, también la 7
+  (las dos tareas corrieron solas ese día a las 01:21 y 01:23 de Chile y no
+  borraron nada, como se esperaba).
 - **Hecho el 25-dic-2026: correr la versión actual de
   `cerrar-politicas-abiertas.sql`.** Ese mismo día, su fila 9 había encontrado
   tres políticas creadas a mano que dejaban publicar eventos y avisos, y

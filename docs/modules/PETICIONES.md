@@ -154,8 +154,9 @@ logs) mientras falten la clave o los destinatarios.
 3. Resend muestra registros DNS (MX y TXT de SPF en el subdominio `send`, TXT
    de DKIM en `resend._domainkey`). Agrégalos tal cual en Cloudflare →
    **DNS → Records**, con Proxy status **DNS only** (nube gris). No cambies
-   los MX ni el SPF que ya tenga `ccmieles.cl` para recibir correo: los de
-   Resend van en otros nombres.
+   los MX ni el SPF que ya tenga `ccmieles.cl` para recibir correo (hoy, los
+   de Zoho Mail, que recibe `contacto@ccmieles.cl`): los de Resend van en
+   otros nombres.
 4. En Resend, **Verify DNS Records**: el dominio debe quedar **Verified**
    (puede tardar de minutos a horas).
 5. **API Keys → Create API Key** con permiso **Sending access** (sólo envío),
