@@ -124,7 +124,7 @@ logs) mientras falten la clave o los destinatarios.
 |---|---|
 | `RESEND_API_KEY` | Clave de la API de Resend (`re_…`), sólo con permiso de envío |
 | `AVISO_PETICIONES_PARA` | Destinatarios separados por coma (también sirven `;`, espacios o saltos de línea). Acepta `Nombre <correo>`. Descarta los inválidos y los repetidos; máximo 10 |
-| `AVISO_PETICIONES_DE` | Remitente de un dominio verificado en Resend, p. ej. `Peticiones CCM <peticiones@ccmieles.cl>`. Si falta se usa `onboarding@resend.dev`, que **sólo entrega al dueño de la cuenta de Resend** |
+| `AVISO_PETICIONES_DE` | Remitente de un dominio verificado en Resend, p. ej. `Peticiones CCM <contacto@ccmieles.cl>`. El aviso no define otra dirección de respuesta: «Responder» le escribe al remitente, así que conviene un buzón que exista. Si falta se usa `onboarding@resend.dev`, que **sólo entrega al dueño de la cuenta de Resend** |
 
 - **Asunto fijo** (`🙏 Nueva petición de oración`), sin nombre ni contenido:
   el asunto se ve en notificaciones y bandejas compartidas.
@@ -165,7 +165,9 @@ logs) mientras falten la clave o los destinatarios.
 6. Vercel → Settings → **Environment Variables**, entorno **Production**:
    `RESEND_API_KEY` (marcada como Sensitive), `AVISO_PETICIONES_PARA` =
    `contacto@ccmieles.cl` (lo decidió la iglesia el 25-12-2026) y
-   `AVISO_PETICIONES_DE` = `Peticiones CCM <peticiones@ccmieles.cl>`.
+   `AVISO_PETICIONES_DE` = `Peticiones CCM <contacto@ccmieles.cl>` (el mismo
+   buzón: si alguien responde el aviso, la respuesta vuelve al equipo y no
+   rebota en una dirección que no existe en Zoho).
 7. **Redeploy:** las variables sólo llegan a deploys nuevos (Deployments → el
    de Production → ⋯ → Redeploy).
 8. **Prueba:** envía una petición de prueba

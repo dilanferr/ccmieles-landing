@@ -12,7 +12,7 @@ import {
  * Resend (https://resend.com). Queda inactivo hasta configurar en Vercel:
  *   RESEND_API_KEY         clave de la API (re_…)
  *   AVISO_PETICIONES_PARA  destinatarios, separados por coma
- *   AVISO_PETICIONES_DE    remitente, p. ej. "Peticiones CCM <peticiones@ccmieles.cl>"
+ *   AVISO_PETICIONES_DE    remitente, p. ej. "Peticiones CCM <contacto@ccmieles.cl>"
  *                          (dominio verificado en Resend; si falta se usa el de
  *                          pruebas de Resend, que sólo entrega al dueño de la cuenta)
  *
